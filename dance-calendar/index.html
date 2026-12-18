@@ -398,7 +398,9 @@ function cleanShared(id,d){
     endDate:/^\d{4}-\d{2}-\d{2}$/.test(d.endDate||"")&&d.endDate>d.date?d.endDate:"",region:RG[d.region]&&RG[d.region][1]===d.state?d.region:"",community:1,imported:!!d.imported,docId:id,weekly:!!d.weekly};
   if(!base.styles.length)base.styles=["Salsa"];
   if(!d.weekly)return[base];
-  const s=parse(d.date);return Array.from({length:8},(_,w)=>({...base,id:id+"-"+w,series:id,date:ymd(addD(s,w*7)),endDate:""}));
+  // Ongoing weekly events (imported from listings) roll forward from today; others run 8 weeks from their first date.
+  let s=parse(d.date);if(d.ongoing)while(s<today)s=addD(s,7);
+  return Array.from({length:8},(_,w)=>({...base,id:id+"-"+w,series:id,date:ymd(addD(s,w*7)),endDate:""}));
 }
 const all=()=>[...(showSamples?SAMPLES:[]),...shared].sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
 const lastDay=e=>e.endDate||e.date;
@@ -475,13 +477,13 @@ function viewCalendar(){
 }
 function viewSchools(){
   const list=SCHOOLS.filter(s=>showSamples&&(!F.states.length||F.states.includes(s.state))&&(!F.styles.length||s.styles.some(x=>F.styles.includes(x)))&&(!F.q||[s.name,s.city,s.styles.join(" ")].join(" ").toLowerCase().includes(F.q.toLowerCase())));
-  const comm={};shared.filter(e=>e.type==="class"&&e.org&&match(e,true)).forEach(e=>{const k=e.org+"|"+e.state;(comm[k]=comm[k]||{name:e.org,state:e.state,city:e.city,styles:new Set(),cls:new Map()});e.styles.forEach(s=>comm[k].styles.add(s));comm[k].cls.set(e.series||e.id,e)});
+  const comm={};shared.filter(e=>e.type==="class"&&e.org&&match(e,true)).forEach(e=>{const k=e.org+"|"+e.state;(comm[k]=comm[k]||{name:e.org,state:e.state,city:e.city,imported:e.imported,styles:new Set(),cls:new Map()});e.styles.forEach(s=>comm[k].styles.add(s));comm[k].cls.set(e.series||e.id,e)});
   const cards=list.map(s=>`<article class="school"><h3>${esc(s.name)}</h3><div class="meta">${esc(s.city)}, ${s.state} · Sample</div>
     <div class="tags">${s.styles.map(x=>`<span class="tag" style="background:${SC[x]}">${esc(x)}</span>`).join("")}</div>
     <table class="tt">${[...s.classes].sort((a,b)=>((a[0]+6)%7)-((b[0]+6)%7)||a[1].localeCompare(b[1])).map(c=>`<tr><td>${DAYS[c[0]]}</td><td>${fmtT(c[1])} · ${esc(c[2])}</td></tr>`).join("")}</table></article>`)
-   .concat(Object.values(comm).map(s=>`<article class="school"><h3>${esc(s.name)}</h3><div class="meta">${esc(s.city)}, ${s.state} · Community</div>
+   .concat(Object.values(comm).map(s=>`<article class="school"><h3>${esc(s.name)}</h3><div class="meta">${esc(s.city)}, ${s.state} · ${s.imported?"Imported":"Community"}</div>
     <div class="tags">${[...s.styles].map(x=>`<span class="tag" style="background:${SC[x]}">${esc(x)}</span>`).join("")}</div>
-    <table class="tt">${[...s.cls.values()].map(e=>`<tr><td>${DAYS[parse(e.date).getDay()]}</td><td>${fmtT(e.start)} · ${esc(e.title)}</td></tr>`).join("")}</table></article>`));
+    <table class="tt">${[...s.cls.values()].sort((a,b)=>((parse(a.date).getDay()+6)%7)-((parse(b.date).getDay()+6)%7)||a.start.localeCompare(b.start)).map(e=>`<tr><td>${DAYS[parse(e.date).getDay()]}</td><td>${e.start?fmtT(e.start)+" · ":""}${esc(e.title)}</td></tr>`).join("")}</table></article>`));
   return `<div class="sum"><b>${cards.length} ${cards.length===1?"school":"schools"}</b><span class="note">Weekly timetables. Tap “Add an event” and choose “Class” to list your school.</span></div>`+
    (cards.length?`<div class="schools">${cards.join("")}</div>`:`<div class="empty"><h3>No schools listed yet</h3><p>Run classes? Tap “Add an event”, choose “Class (school)” and tick “Repeats every week”. Your timetable will show here once approved.</p></div>`);
 }
