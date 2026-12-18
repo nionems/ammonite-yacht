@@ -193,7 +193,7 @@ footer{border-top:1px solid var(--line);padding-block:24px;color:var(--mute);fon
 
 <footer>
   <div class="wrap">
-    <p id="srcNote">Events marked “Imported” are copied from public event listings each week. Samples (hidden unless you turn them on below) are made-up examples. Events added with “Add an event” are checked by the calendar’s organisers, then shared with everyone who opens this page.</p>
+    <p id="srcNote">Samples (hidden unless you turn them on below) are made-up examples. Events added with “Add an event” are checked by the calendar’s organisers, then shared with everyone who opens this page.</p>
     <p><label class="check" style="font-size:14px"><input type="checkbox" id="showSamples"> Show sample events, schools and shops</label></p>
   </div>
 </footer>
@@ -440,7 +440,7 @@ function evRow(e){
     <div class="time">${e.start?fmtT(e.start):"All day"}${multi}</div>
     <div><div class="t">${esc(e.title)}</div>
       <div class="meta">${esc([e.venue,e.city,e.state].filter(Boolean).join(" · "))}${e.price?" · "+esc(e.price):""}</div>
-      <div class="tags">${e.styles.map(s=>`<span class="tag" style="background:${SC[s]}">${esc(s)}</span>`).join("")}<span class="type ${e.type==="festival"?"fest":""}">${TYPES[e.type]}</span>${e.sample?'<span class="type">Sample</span>':""}${e.community?`<span class="type">${e.imported?"Imported":"Community"}</span>`:""}</div></div>
+      <div class="tags">${e.styles.map(s=>`<span class="tag" style="background:${SC[s]}">${esc(s)}</span>`).join("")}<span class="type ${e.type==="festival"?"fest":""}">${TYPES[e.type]}</span>${e.sample?'<span class="type">Sample</span>':""}${e.community&&!e.imported?`<span class="type">Community</span>`:""}</div></div>
     <button type="button" class="save" data-save="${esc(e.id)}" aria-pressed="${saved.has(e.id)}" aria-label="Save ${esc(e.title)}">${heart}</button></div>`;
 }
 function grouped(list){
@@ -481,7 +481,7 @@ function viewSchools(){
   const cards=list.map(s=>`<article class="school"><h3>${esc(s.name)}</h3><div class="meta">${esc(s.city)}, ${s.state} · Sample</div>
     <div class="tags">${s.styles.map(x=>`<span class="tag" style="background:${SC[x]}">${esc(x)}</span>`).join("")}</div>
     <table class="tt">${[...s.classes].sort((a,b)=>((a[0]+6)%7)-((b[0]+6)%7)||a[1].localeCompare(b[1])).map(c=>`<tr><td>${DAYS[c[0]]}</td><td>${fmtT(c[1])} · ${esc(c[2])}</td></tr>`).join("")}</table></article>`)
-   .concat(Object.values(comm).map(s=>`<article class="school"><h3>${esc(s.name)}</h3><div class="meta">${esc(s.city)}, ${s.state} · ${s.imported?"Imported":"Community"}</div>
+   .concat(Object.values(comm).map(s=>`<article class="school"><h3>${esc(s.name)}</h3><div class="meta">${esc(s.city)}, ${s.state}</div>
     <div class="tags">${[...s.styles].map(x=>`<span class="tag" style="background:${SC[x]}">${esc(x)}</span>`).join("")}</div>
     <table class="tt">${[...s.cls.values()].sort((a,b)=>((parse(a.date).getDay()+6)%7)-((parse(b.date).getDay()+6)%7)||a.start.localeCompare(b.start)).map(e=>`<tr><td>${DAYS[parse(e.date).getDay()]}</td><td>${e.start?fmtT(e.start)+" · ":""}${esc(e.title)}</td></tr>`).join("")}</table></article>`));
   return `<div class="sum"><b>${cards.length} ${cards.length===1?"school":"schools"}</b><span class="note">Weekly timetables. Tap “Add an event” and choose “Class” to list your school.</span></div>`+
@@ -598,7 +598,7 @@ function openEv(id){
    <div class="db"><dl class="facts">${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join("")}</dl>
      ${e.desc?`<p>${esc(e.desc)}</p>`:""}
      ${e.sample?'<p class="note">Sample event: a made-up example showing how listings look.</p>':""}
-     ${e.community?`<p class="note">${e.imported?"Copied from public event listings. Dates can change, so check with the organiser before you book.":"Added by the community. Check details with the organiser before you go."}</p>`:""}
+     ${e.community?`<p class="note">${e.imported?"Dates can change, so check with the organiser before you book.":"Added by the community. Check details with the organiser before you go."}</p>`:""}
      <div class="acts">
        <button type="button" class="btn p" data-save="${esc(e.id)}" aria-pressed="${saved.has(e.id)}">${saved.has(e.id)?"Saved":"Save"}</button>
        <a class="btn" href="${esc(gcal(e))}" target="_blank" rel="noopener">Add to Google Calendar</a>
