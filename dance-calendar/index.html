@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Step Out dance calendar</title>
-<meta name="claude:search" content="A dance calendar for all of Australia: classes, schools, socials, workshops and festivals for every dance style, filtered by state, style, type and date. People browse a list or month calendar, save events, add them to Google Calendar, and submit their own events for everyone to see. People send in their own events, which organisers approve before they appear. Bold red header with style-coloured tags, like an events listing or gig guide for dancers.">
+<meta name="claude:search" content="A dance calendar for all of Australia: classes, schools, socials, workshops and festivals for every dance style, filtered by state, style, type and date. People browse a list, month calendar or map of Australia, save events, add them to Google Calendar, and submit their own events for everyone to see. People send in their own events, which organisers approve before they appear. Bold red header with style-coloured tags, like an events listing or gig guide for dancers.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -117,6 +117,23 @@ textarea{min-height:90px;resize:vertical}
 .rv .acts{margin-top:12px}
 .btn.ok{background:var(--teal);color:#fff;border-color:var(--teal)}
 .btn.no{color:var(--redd)}
+.mapwrap{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px;align-items:start}
+@media(max-width:900px){.mapwrap{grid-template-columns:minmax(0,1fr)}}
+.map{width:100%;height:auto;display:block}
+.map .st{fill:light-dark(#f1e4dd,#2e231f);stroke:light-dark(#d6c3ba,#4a3a33);stroke-width:.6;stroke-linejoin:round}
+.map .st.on{fill:light-dark(#ffd9d2,#4a2721)}
+.map .stl{font:600 9px Inter,sans-serif;fill:var(--mute);pointer-events:none}
+.map .b{cursor:pointer}
+.map .b circle{fill:var(--red);fill-opacity:.88;stroke:var(--bg);stroke-width:1.2}
+.map .b.sel circle{fill:var(--ink);stroke:var(--sun);stroke-width:2.2}
+.map .b text{font:700 7.5px Inter,sans-serif;fill:#fff;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.map .b.sel text{fill:var(--bg)}
+.map .b.sel .lab{fill:var(--ink)}
+.map .b .lab{font:600 8px Inter,sans-serif;fill:var(--ink);text-anchor:start;paint-order:stroke;stroke:var(--bg);stroke-width:2.5px}
+.map .b:focus-visible circle{stroke:var(--sun);stroke-width:3}
+.side{max-height:min(78vh,760px);overflow:auto}
+@media(max-width:900px){.side{max-height:none}}
+.regions{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0}
 footer{border-top:1px solid var(--line);padding-block:24px;color:var(--mute);font-size:14px}
 </style>
 </head>
@@ -133,6 +150,7 @@ footer{border-top:1px solid var(--line);padding-block:24px;color:var(--mute);fon
     <nav class="tabs" id="tabs" aria-label="Views">
       <a href="#events">What's on</a>
       <a href="#calendar">Calendar</a>
+      <a href="#map">Map</a>
       <a href="#schools">Schools</a>
       <a href="#saved">Saved <span id="savedN"></span></a>
       <a href="#review" id="reviewTab" hidden>Review <span id="reviewN"></span></a>
@@ -198,6 +216,7 @@ footer{border-top:1px solid var(--line);padding-block:24px;color:var(--mute);fon
       <label class="check"><input type="checkbox" id="fWeekly"> Repeats every week (for 8 weeks)</label>
       <div class="f2">
         <label>State<select id="fState" required></select></label>
+        <label>Nearest city<select id="fRegion" required></select></label>
         <label>Suburb / city<input id="fCity" required maxlength="50" placeholder="Fitzroy"></label>
         <label>Venue<input id="fVenue" maxlength="80" placeholder="Venue name and street"></label>
       </div>
@@ -229,6 +248,23 @@ const SC=Object.fromEntries(STYLES);
 const STATES=["NSW","VIC","QLD","WA","SA","TAS","ACT","NT"];
 const TZ={NSW:"Australia/Sydney",VIC:"Australia/Melbourne",QLD:"Australia/Brisbane",WA:"Australia/Perth",SA:"Australia/Adelaide",TAS:"Australia/Hobart",ACT:"Australia/Sydney",NT:"Australia/Darwin"};
 const TYPES={class:"Class",social:"Social",workshop:"Workshop",festival:"Festival",comp:"Competition"};
+// Real state outlines (simplified) projected to a 370×345 box; cities at real coordinates.
+const GEO={"NSW":"M344.3 243.2L345.5 243.3L345.4 244.7L344.1 244.9L345.1 245.3L343.6 245.6L344.6 245.9L342.4 248.2L342.3 249.9L341.2 250.5L342.2 251.0L340.8 253.6L341.6 255.7L340.8 254.9L340.1 255.4L340.4 256.2L339.0 256.0L339.5 256.9L338.4 257.9L337.7 260.3L336.6 262.2L335.7 262.0L336.2 263.0L335.5 263.9L335.5 267.7L333.3 274.1L333.6 275.5L333.0 275.8L334.6 277.6L333.6 277.8L333.9 280.1L317.3 273.0L318.2 271.0L316.6 268.9L316.6 266.4L315.5 265.0L311.0 264.4L310.2 265.6L308.5 264.9L307.9 266.1L306.9 266.2L303.0 264.6L301.8 265.5L296.8 264.9L294.3 263.0L289.5 263.5L288.9 264.9L289.4 265.7L287.6 266.3L286.2 265.8L280.4 260.0L277.3 258.9L276.8 257.1L275.3 256.9L274.9 252.9L272.8 251.8L270.7 251.8L269.9 250.5L268.5 252.8L267.6 252.5L267.0 250.6L266.1 250.3L266.4 248.4L264.9 248.1L264.3 246.5L260.5 245.9L258.5 247.2L256.1 245.6L254.0 245.4L253.9 195.0L324.8 195.0L329.7 190.7L331.5 191.3L336.7 190.4L338.1 191.7L340.8 191.3L343.1 192.4L343.4 193.4L345.5 194.4L345.5 196.0L346.5 196.8L347.9 194.5L349.3 193.7L350.0 194.6L352.0 194.1L352.6 192.1L351.6 190.2L355.4 188.7L356.1 187.6L357.1 188.4L357.4 187.7L358.6 188.6L359.8 188.1L361.8 188.6L362.4 187.5L365.8 186.7L365.3 187.2L365.8 186.7L366.1 187.6L366.3 193.4L365.6 193.7L366.1 193.8L363.9 198.0L363.8 201.7L360.8 212.3L361.6 214.1L361.4 215.6L358.7 223.5L356.5 226.2L356.8 229.4L354.9 230.3L353.8 232.0L351.7 231.5L351.4 232.4L352.5 232.0L353.5 232.6L350.0 234.2L349.6 233.8L350.2 234.2L348.9 235.8L348.5 234.7L348.5 235.8L347.6 236.4L348.1 236.8L348.2 236.0L348.4 236.6L348.7 235.7L348.7 236.8L347.5 238.4L348.0 237.4L347.0 238.1L347.5 238.6L346.8 240.2L345.3 240.7L345.2 239.5L344.8 240.4L344.5 239.3L343.7 239.5L344.4 239.7L344.0 240.9L344.6 240.1L345.2 240.8L344.4 241.6L345.6 240.7L345.8 241.7L346.0 240.8L345.7 243.2L344.9 242.7L345.2 243.5Z","VIC":"M290.8 288.9L288.6 290.0L286.5 288.0L288.9 288.5L290.6 286.5L290.5 285.3L288.7 283.4L285.2 285.9L283.9 286.1L284.9 286.6L286.8 286.2L286.7 287.7L283.6 288.2L276.3 293.6L266.2 288.5L264.1 288.9L260.5 287.5L259.3 288.1L259.5 289.1L257.3 288.9L256.6 287.2L253.6 285.6L253.6 244.8L258.5 247.2L260.4 245.9L264.3 246.5L264.9 248.1L266.4 248.4L266.1 250.3L267.0 250.6L267.8 252.8L269.1 252.3L269.0 251.2L269.9 250.5L270.7 251.8L272.8 251.8L274.9 252.9L275.3 256.9L276.8 257.1L277.3 258.9L281.6 260.9L285.3 265.0L287.6 266.3L289.4 265.7L288.9 264.9L289.5 263.5L294.3 263.0L296.8 264.9L301.8 265.5L303.0 264.6L307.7 266.2L308.5 264.9L310.2 265.6L311.0 264.4L312.3 265.0L313.7 264.3L316.3 265.5L316.6 268.9L318.2 271.0L317.3 273.0L333.9 280.1L329.5 282.8L318.9 283.1L314.4 284.6L306.4 291.3L300.4 291.9L301.1 294.0L302.8 292.9L302.3 296.3L301.6 296.3L299.7 293.4L298.8 293.1L297.8 294.1L296.4 291.7L295.0 291.8L292.9 290.4L293.3 289.1L294.5 288.7L293.9 287.3L291.8 287.2L291.7 289.1Z","QLD":"M259.8 55.0L258.6 49.9L259.3 46.0L258.1 43.6L260.1 37.7L259.1 35.0L261.9 30.9L260.3 30.2L259.2 30.6L261.5 24.8L262.0 24.6L262.1 26.7L263.0 25.4L262.3 24.5L263.9 18.7L264.0 14.5L265.7 14.2L266.8 12.1L268.0 12.2L267.1 14.8L268.1 13.7L269.9 15.7L270.5 23.5L273.9 24.7L272.5 26.6L272.5 28.4L274.0 28.8L274.5 30.5L275.7 31.1L274.9 34.0L276.6 33.4L276.4 37.6L277.1 39.2L276.5 42.5L278.7 49.0L280.9 49.8L282.4 47.6L283.7 48.1L285.3 46.7L286.8 50.7L288.8 51.1L289.2 52.4L292.7 54.5L291.7 56.4L292.8 57.8L291.6 59.6L293.8 65.8L293.2 69.6L296.5 74.4L297.1 73.7L298.1 74.0L297.5 75.6L299.1 78.9L298.7 80.5L299.1 80.1L299.8 81.5L298.6 87.5L300.2 89.7L301.5 90.3L301.1 93.9L302.5 95.7L306.4 98.0L307.0 98.1L307.5 96.8L308.5 99.2L311.3 99.2L311.1 98.2L313.4 103.3L314.2 103.4L314.1 102.1L314.7 102.1L315.6 104.1L317.0 103.8L318.6 104.8L318.4 105.5L319.4 106.6L320.5 106.4L320.3 105.6L321.3 105.7L322.3 107.8L323.2 107.4L324.6 110.3L323.0 109.2L323.1 109.8L322.4 109.4L322.2 110.9L323.8 113.8L325.6 114.0L325.3 114.9L327.2 115.6L326.8 117.8L327.9 117.7L327.8 120.1L328.7 119.9L329.2 120.9L329.5 120.3L329.0 122.7L330.5 127.8L332.0 128.7L331.9 129.4L332.4 128.8L334.5 131.6L333.4 128.4L334.5 126.3L336.1 128.9L339.0 131.2L339.5 130.6L338.9 128.5L339.7 128.3L340.1 129.5L340.1 128.5L340.9 129.7L339.9 129.7L340.4 131.4L341.1 130.3L341.6 131.8L340.8 136.3L341.8 141.2L342.5 140.4L342.4 141.2L343.3 140.7L346.9 145.8L347.0 144.9L347.9 145.3L347.9 146.1L348.1 145.4L349.1 146.0L348.5 144.8L349.5 145.2L349.4 145.9L349.9 145.2L352.3 150.3L356.1 153.2L356.7 155.9L357.6 156.5L356.8 157.0L360.1 157.9L360.2 159.3L359.3 159.9L360.5 159.3L359.6 160.5L360.3 163.2L361.0 163.3L360.8 164.7L361.3 163.1L362.6 164.3L361.4 168.1L362.2 173.0L361.1 174.9L362.1 175.8L361.1 176.2L362.3 178.8L361.3 179.6L362.6 178.7L362.5 179.8L363.7 180.8L363.5 182.1L364.6 181.4L364.1 183.0L365.6 186.8L362.4 187.5L361.8 188.6L359.8 188.1L358.6 188.6L357.4 187.7L357.1 188.4L356.1 187.6L355.4 188.7L351.6 190.2L352.6 192.1L352.0 194.1L350.0 194.6L349.3 193.7L347.9 194.5L346.5 196.8L345.5 196.0L345.5 194.4L343.4 193.4L343.1 192.4L340.8 191.3L338.1 191.7L336.7 190.4L331.5 191.3L329.7 190.7L324.8 195.0L253.9 195.0L253.9 165.0L227.2 165.0L227.2 70.4L230.1 72.5L232.8 72.7L236.5 74.1L237.5 75.3L238.2 78.2L245.1 82.1L250.3 81.0L252.9 78.8L253.6 75.0L256.6 70.0L257.8 65.7L257.3 64.2L257.8 61.6ZM360.4 160.7L361.3 158.5L360.8 157.2L362.8 155.0L361.9 153.2L363.2 152.0L363.3 153.9L364.1 155.1L361.5 162.9ZM345.8 142.6L344.9 142.9L342.9 140.0L343.5 139.5L344.7 140.4L345.1 139.8ZM300.6 87.8L300.5 86.9L301.1 87.3L301.4 88.8L301.4 89.9L300.5 89.8L299.1 87.5ZM242.5 70.3L241.4 70.5L241.0 69.6L240.1 71.7L239.5 71.6L238.2 72.3L237.5 71.3L238.8 69.6L241.0 68.9Z","SA":"M231.7 253.4L232.3 253.3L232.0 252.4L229.6 249.8L227.9 246.3L226.2 250.1L225.1 256.1L224.0 256.7L222.1 256.0L217.3 258.0L216.7 257.5L218.4 253.9L222.3 254.1L222.8 251.2L222.6 249.4L222.0 249.6L222.8 248.1L222.3 246.4L223.0 246.3L223.6 243.8L227.0 240.6L225.5 237.7L227.7 236.2L225.0 229.2L225.3 235.0L224.0 234.6L222.3 236.3L220.2 241.6L214.7 244.0L210.4 248.6L210.2 250.4L209.9 249.8L208.8 250.3L208.4 252.5L207.5 253.1L209.3 252.3L209.4 254.9L207.2 253.6L206.0 254.4L203.0 250.8L201.7 250.4L202.3 249.3L203.6 250.2L203.1 250.5L203.7 251.4L205.1 251.1L204.1 250.1L203.9 251.0L202.7 244.8L199.0 241.3L199.1 239.4L197.4 237.3L197.8 236.7L196.5 236.6L197.2 237.5L195.6 236.4L194.9 236.8L194.0 235.2L194.5 237.0L193.1 235.6L193.4 234.6L192.1 234.1L192.8 233.4L192.1 232.2L193.4 232.3L193.5 232.9L193.9 230.7L192.1 229.4L190.2 230.4L190.4 229.0L191.1 228.9L190.0 227.3L188.7 227.0L188.6 226.0L186.2 226.4L187.0 227.1L183.8 227.1L180.4 224.5L175.5 225.3L171.6 222.2L166.2 219.6L163.1 221.1L157.3 220.8L147.0 221.9L147.0 165.0L253.9 165.0L253.6 285.6L250.9 285.6L248.6 284.2L246.1 280.3L243.6 278.2L242.1 274.6L243.6 273.4L243.7 271.5L242.0 267.2L239.5 263.9L234.0 260.2L231.9 261.4L228.1 261.3L231.1 258.5ZM228.4 263.4L227.6 264.0L224.9 263.5L222.4 265.7L220.2 264.7L215.7 265.6L214.1 263.8L214.6 262.5L215.8 262.2L223.8 260.6L223.4 262.3L225.2 262.2L225.0 263.4L226.7 262.2Z","WA":"M8.0 168.9L7.7 165.2L9.0 168.6L8.7 169.8L9.2 167.8L9.8 171.1L10.1 169.6L10.4 171.7L12.3 170.1L12.3 168.4L9.6 166.0L8.7 162.1L8.6 162.9L8.1 162.2L9.0 160.0L11.2 163.8L10.7 167.0L11.7 166.8L12.3 164.5L14.0 169.7L15.5 168.1L15.1 164.8L15.7 164.8L15.7 163.9L13.4 161.2L11.7 156.7L10.4 155.2L10.8 153.5L10.0 153.6L8.0 149.1L8.6 144.0L11.4 139.8L11.8 134.6L10.3 130.8L13.3 123.8L15.1 123.1L14.1 126.5L14.4 128.3L15.0 128.1L14.5 129.7L14.6 130.4L16.2 129.4L16.4 130.2L19.1 123.4L21.5 121.9L26.7 120.5L30.5 115.8L32.5 115.1L33.0 113.3L35.3 113.4L36.9 111.7L37.1 112.4L38.4 110.3L38.9 110.3L38.6 112.1L39.4 112.4L41.7 110.9L41.6 112.0L43.5 112.8L45.7 111.6L45.9 112.2L47.3 111.7L48.0 110.5L48.8 110.5L48.5 109.8L50.6 108.4L50.8 109.0L56.5 107.9L58.8 104.6L63.0 105.8L64.7 104.6L68.6 104.1L75.6 101.2L79.4 97.4L81.6 93.4L81.2 92.1L82.8 91.6L82.2 90.8L83.0 89.5L84.2 89.4L87.9 86.2L88.0 84.9L86.2 84.7L86.2 77.6L87.5 76.6L86.9 76.2L87.9 75.0L88.9 74.8L88.9 73.9L90.1 74.7L89.4 73.4L89.8 72.6L92.2 72.9L91.3 71.8L92.9 68.9L93.9 68.6L94.2 69.4L93.4 69.7L93.1 70.8L94.8 71.9L94.9 74.2L98.7 80.8L99.3 76.8L98.8 75.3L99.3 75.0L101.7 77.1L100.7 75.0L102.1 73.5L100.6 74.1L99.9 72.5L98.0 71.6L99.0 70.5L98.1 71.0L97.4 70.0L99.5 69.9L98.1 68.8L99.5 69.4L99.2 68.6L99.9 68.7L98.5 67.8L99.0 67.6L98.5 66.8L100.4 66.7L100.8 67.2L100.2 67.6L101.3 68.3L101.3 69.5L101.4 68.0L102.4 68.7L101.7 67.1L103.6 67.8L104.5 69.2L105.9 69.5L106.1 70.4L106.6 70.0L105.5 69.2L105.9 68.5L106.5 69.1L110.9 68.9L106.0 68.4L106.4 65.7L107.0 67.1L108.2 66.0L107.7 66.1L107.9 64.0L109.1 63.2L108.7 62.4L108.1 62.8L106.9 65.0L106.0 62.3L105.8 61.6L106.9 61.4L106.1 61.2L106.7 59.8L108.1 60.3L108.2 59.2L108.6 59.8L109.1 58.6L108.4 58.5L108.5 57.5L109.2 58.5L110.0 58.0L111.2 59.1L111.5 60.4L112.2 59.6L115.1 62.0L112.0 59.4L112.8 58.3L112.2 58.4L112.4 57.6L110.5 58.4L111.9 56.6L110.3 57.6L110.5 56.7L109.9 56.8L111.6 56.1L111.5 54.8L112.0 54.8L112.8 56.5L113.9 56.0L115.7 56.5L114.6 56.1L115.7 55.0L113.3 54.7L114.4 53.8L112.7 52.8L114.1 51.5L113.2 51.5L114.6 50.1L115.2 51.4L116.0 50.0L116.7 50.6L117.0 47.3L117.9 47.8L117.1 51.5L118.6 49.4L119.5 51.6L119.6 50.4L120.7 50.3L120.1 48.9L121.1 48.5L120.8 47.5L121.8 46.5L120.2 45.7L120.1 44.9L120.4 45.7L120.6 44.8L121.2 45.4L120.4 44.3L121.7 44.2L121.3 45.3L122.2 44.7L121.6 45.8L122.2 45.8L122.5 47.4L123.5 46.9L123.3 45.5L125.3 44.4L124.3 45.8L125.0 45.8L125.6 47.4L126.0 45.8L126.5 46.3L127.1 45.5L126.6 44.7L128.4 44.9L126.9 42.9L127.8 43.2L128.4 42.4L130.5 44.8L130.9 44.0L131.0 44.7L131.4 44.0L133.0 44.4L133.2 45.6L135.2 46.9L137.7 50.9L140.1 52.2L139.2 53.6L138.9 58.9L138.1 60.2L139.1 59.3L139.2 56.8L141.2 60.0L139.8 55.9L140.5 54.8L141.1 55.4L140.9 54.3L141.3 55.7L141.3 54.9L141.8 55.3L141.3 53.9L142.7 55.1L141.6 53.0L143.0 52.7L147.0 53.8L147.0 221.9L140.9 224.8L132.1 227.6L126.3 228.1L122.1 227.3L119.8 227.9L109.7 233.7L104.6 235.2L102.3 240.6L98.3 244.4L96.9 244.0L95.0 245.2L93.8 243.6L90.2 243.9L89.7 244.6L87.9 244.1L85.7 245.2L84.7 243.3L82.8 244.1L79.0 243.2L72.1 243.9L70.7 244.7L67.2 244.2L63.7 245.9L62.0 247.9L63.1 248.9L61.6 248.7L61.3 249.9L60.5 249.5L60.2 250.3L57.1 249.6L55.7 250.5L55.4 251.6L52.9 252.6L52.6 254.2L50.6 254.4L50.7 255.2L48.7 255.1L48.6 254.4L47.7 255.4L49.2 256.1L46.2 255.4L45.5 256.3L43.1 255.2L44.2 255.2L44.2 254.7L41.4 255.6L35.5 255.2L33.5 253.8L31.2 253.4L27.4 249.2L23.8 248.2L23.8 247.7L23.5 248.8L22.5 247.5L22.3 240.3L24.1 241.5L25.5 241.4L28.2 238.2L27.7 231.7L28.6 230.2L28.0 231.2L28.6 232.9L28.2 231.2L29.2 231.0L28.4 227.7L29.2 226.9L28.8 225.6L29.9 225.5L29.8 224.7L31.0 223.9L28.7 225.5L28.4 221.5L22.8 210.1L21.9 205.5L22.3 199.9L21.1 196.2L18.5 192.8L18.1 189.9L14.9 186.1L14.3 183.5L15.0 181.8L14.3 180.0L11.4 174.3L5.8 166.5L6.9 167.4L7.1 165.2ZM6.6 166.0L6.1 166.2L4.2 162.8L3.8 160.3L4.7 160.0L4.5 160.6Z","TAS":"M320.6 309.3L319.4 309.9L319.1 309.3L317.1 309.6L316.2 308.9L319.2 307.9ZM287.4 315.6L286.1 315.1L287.1 311.4L287.5 312.4L289.4 312.4L290.7 313.4L291.9 313.1L291.9 312.1L292.4 313.5L294.1 313.5L300.7 317.0L301.7 316.6L301.9 317.4L301.8 316.7L303.2 316.2L303.9 317.6L303.5 316.5L305.3 315.8L305.4 316.7L306.7 316.7L308.5 319.4L305.5 315.5L307.6 314.8L308.8 315.3L309.9 314.4L311.3 315.1L313.4 313.2L315.5 313.8L315.8 312.4L318.3 313.5L319.4 314.9L318.5 315.5L319.3 317.6L318.4 318.2L319.5 317.8L318.5 319.9L319.4 327.2L318.5 327.4L319.0 326.3L317.7 325.7L318.5 324.9L317.8 325.0L317.1 325.8L318.4 326.0L316.7 326.2L317.1 326.7L315.7 328.4L316.5 328.5L316.4 330.1L315.2 330.5L316.0 331.7L315.3 333.5L313.4 334.0L312.7 332.8L311.3 332.7L311.8 333.2L312.9 333.5L311.9 333.6L312.3 334.9L311.1 335.5L311.7 334.1L311.0 334.4L309.7 332.3L308.4 332.7L309.2 332.4L310.3 333.3L310.5 335.5L309.8 335.2L309.7 337.2L308.9 337.8L308.1 336.6L307.9 337.3L307.3 336.9L307.7 335.6L307.0 336.6L308.3 337.9L307.2 338.3L307.9 338.5L307.6 339.4L306.7 339.2L307.4 339.8L306.5 340.2L306.2 341.4L304.8 341.3L303.5 339.6L303.8 340.4L300.4 339.9L298.8 340.7L297.8 338.8L298.4 338.9L298.4 338.3L299.8 339.1L300.6 338.2L298.5 338.4L297.8 337.1L297.3 337.7L297.8 338.0L297.1 338.2L295.7 335.5L294.0 334.9L292.8 331.6L291.9 331.2L291.1 327.0L293.6 329.0L293.8 330.3L293.7 329.3L295.1 329.5L294.1 329.3L294.5 328.6L293.9 328.6L292.6 326.5L291.6 327.2L291.4 324.4L288.8 321.9L290.0 321.0L288.9 321.7L287.3 319.2L286.5 315.6ZM319.3 307.1L316.7 307.5L316.4 306.1L315.1 305.2L315.2 304.1L314.1 303.7L316.0 302.3L317.9 304.5L318.9 304.7L318.3 306.2L318.9 305.8ZM316.4 337.2L315.1 336.1L315.2 337.1L313.7 336.9L314.0 335.9L312.9 335.1L313.4 334.3L314.2 335.3L315.6 335.2L314.9 335.1L314.6 333.9L316.0 333.6L315.7 335.2ZM309.2 339.4L308.7 340.0L308.3 339.1L309.0 339.6L309.0 338.5L310.8 337.1L309.9 336.7L310.7 335.7L311.2 337.5L310.3 338.0L310.8 338.7L310.3 340.0ZM281.9 304.3L280.0 306.6L279.2 304.2L280.2 300.8L281.6 301.7Z","NT":"M160.5 32.3L162.5 32.1L160.8 31.3L161.6 31.4L161.0 30.8L161.4 28.8L162.7 29.4L162.4 31.0L162.9 30.6L163.0 31.2L163.1 30.4L163.7 31.6L164.5 31.3L163.6 30.1L164.4 30.6L164.4 29.7L163.2 29.1L163.9 28.3L165.3 28.5L165.1 26.5L166.3 26.7L166.8 27.9L167.5 25.4L168.6 27.8L172.7 27.1L174.4 28.0L175.9 26.7L177.2 27.4L179.4 25.9L179.6 23.9L178.9 22.9L179.6 21.9L178.2 21.8L179.2 21.5L178.1 19.8L175.9 19.6L174.8 20.4L173.2 18.2L171.6 18.2L172.7 16.8L173.4 17.5L173.7 16.2L174.8 17.1L175.3 19.2L175.9 18.4L175.0 16.2L176.3 17.8L176.7 16.2L177.1 18.0L177.8 17.2L179.7 20.2L181.7 19.3L181.9 18.3L184.4 22.3L185.7 21.9L185.5 22.7L187.4 22.6L188.1 23.4L189.7 22.2L190.8 22.4L190.0 23.6L190.7 24.3L191.8 23.5L192.2 24.4L192.7 24.0L193.1 26.1L193.8 24.8L195.9 25.8L198.2 24.5L199.2 26.3L202.4 28.0L201.9 27.3L203.5 27.5L202.5 26.9L203.7 25.8L205.6 26.0L208.6 24.5L206.3 27.0L206.8 28.1L209.8 25.6L208.7 27.2L208.9 27.8L209.9 27.4L209.3 29.6L210.7 29.4L211.7 29.6L212.7 27.8L212.5 27.0L210.9 26.6L214.4 23.8L213.4 24.9L213.7 25.4L214.1 24.9L215.2 27.7L216.0 27.7L215.5 26.9L216.4 26.6L218.1 28.5L216.3 30.6L216.5 29.5L215.8 29.6L215.3 30.9L216.2 30.8L215.6 32.1L214.9 31.9L214.9 33.4L214.3 32.4L214.2 33.1L213.5 32.7L215.3 35.0L213.4 34.8L214.4 35.6L213.6 37.5L212.3 38.2L212.4 35.3L211.0 37.8L210.7 36.2L209.8 38.1L209.5 37.1L208.7 37.7L208.3 38.6L209.1 39.0L208.1 39.4L208.3 42.1L209.0 42.4L210.1 41.6L208.6 44.9L208.5 46.9L206.7 47.7L205.3 51.5L203.9 52.3L204.1 53.7L211.5 59.2L212.2 61.3L214.3 62.5L215.8 62.0L215.1 62.7L215.7 64.3L217.9 64.4L218.1 63.5L221.6 66.3L224.8 67.3L227.2 70.4L227.2 165.0L147.0 165.0L147.0 53.8L148.7 54.9L148.4 57.0L149.7 55.4L149.1 53.4L151.3 54.4L152.4 56.1L152.0 56.8L153.1 56.4L151.5 52.9L152.3 53.9L152.2 53.0L154.2 53.6L155.1 52.7L153.9 53.3L154.2 52.6L153.0 52.6L152.2 51.2L153.9 50.4L151.7 50.5L151.7 49.7L151.1 50.1L150.2 49.2L150.3 48.4L151.6 46.3L151.3 45.5L152.0 46.4L152.3 45.1L153.7 44.8L154.3 40.0L155.0 39.4L156.0 40.3L158.4 38.3L157.0 36.6L157.2 34.3L158.9 33.9L159.1 31.7L160.0 31.4ZM218.0 46.7L217.4 48.1L213.3 47.0L212.3 47.5L213.3 46.2L213.0 43.3L215.1 42.8L214.5 41.9L215.9 41.5L215.8 43.4L217.5 42.6L215.7 46.7ZM159.5 18.6L159.5 16.7L161.2 17.9L161.0 19.0L161.8 18.4L162.2 20.1L163.3 20.4L162.2 18.9L163.9 18.1L165.1 18.7L166.2 17.5L166.5 18.0L167.4 16.9L167.6 17.7L168.7 17.7L168.9 19.2L169.7 19.5L169.0 21.1L168.1 20.8L167.3 22.4L164.4 24.4L160.3 21.5ZM157.8 22.1L158.7 22.3L157.5 20.6L158.5 20.4L157.2 19.8L158.2 18.5L158.9 18.2L160.1 21.7L161.6 22.6L161.3 23.3L158.7 22.7L156.4 23.2L156.6 21.7L157.7 21.5Z","ACT":"M328.8 258.2L328.4 258.5L327.5 258.3L327.1 258.5L326.5 259.1L326.5 260.9L325.9 260.9L326.2 262.0L326.1 263.0L325.7 264.2L324.9 264.0L324.4 263.5L324.2 262.2L323.9 262.6L323.1 261.5L323.3 260.9L323.1 260.0L323.5 258.8L323.5 258.1L326.3 256.2L326.9 256.7L327.0 257.3L327.3 257.2L327.6 257.7Z"};
+const STC={WA:[121,-26],NT:[133.5,-19.5],SA:[135.5,-30],QLD:[144.5,-22.5],NSW:[146.5,-32.2],VIC:[143.6,-36.9],TAS:[146.6,-42.1],ACT:[149.1,-35.5]};
+const REGIONS=[["Sydney","NSW",151.21,-33.87],["Newcastle","NSW",151.78,-32.93],["Wollongong","NSW",150.89,-34.42],["Byron Bay","NSW",153.61,-28.64],["Wagga Wagga","NSW",147.37,-35.12],["Dubbo","NSW",148.6,-32.25],
+ ["Melbourne","VIC",144.96,-37.81],["Geelong","VIC",144.36,-38.15],["Ballarat","VIC",143.85,-37.56],["Bendigo","VIC",144.28,-36.76],
+ ["Brisbane","QLD",153.03,-27.47],["Gold Coast","QLD",153.4,-28.02],["Sunshine Coast","QLD",153.07,-26.65],["Toowoomba","QLD",151.95,-27.56],["Cairns","QLD",145.77,-16.92],["Townsville","QLD",146.82,-19.26],["Mackay","QLD",149.19,-21.14],
+ ["Perth","WA",115.86,-31.95],["Bunbury","WA",115.64,-33.33],["Broome","WA",122.24,-17.96],
+ ["Adelaide","SA",138.6,-34.93],["Mount Gambier","SA",140.78,-37.83],["Hobart","TAS",147.33,-42.88],["Launceston","TAS",147.14,-41.44],
+ ["Canberra","ACT",149.13,-35.28],["Darwin","NT",130.84,-12.46],["Alice Springs","NT",133.88,-23.7]];
+const CAP={NSW:"Sydney",VIC:"Melbourne",QLD:"Brisbane",WA:"Perth",SA:"Adelaide",TAS:"Hobart",ACT:"Canberra",NT:"Darwin"};
+const RG=Object.fromEntries(REGIONS.map(r=>[r[0],r]));
+const SUB={"Surry Hills":"Sydney","Sydney CBD":"Sydney","Alexandria":"Sydney","Newtown":"Sydney","Parramatta":"Sydney","Darling Harbour":"Sydney",
+ "Fitzroy":"Melbourne","Brunswick":"Melbourne","Melbourne CBD":"Melbourne","St Kilda":"Melbourne","Southbank":"Melbourne",
+ "South Brisbane":"Brisbane","Fortitude Valley":"Brisbane","Ipswich":"Brisbane","Surfers Paradise":"Gold Coast","Subiaco":"Perth","Northbridge":"Perth",
+ "Norwood":"Adelaide","North Hobart":"Hobart","Braddon":"Canberra","Kingston":"Canberra","Darwin City":"Darwin"};
+const proj=(lon,lat)=>[(lon-112.5)*Math.cos(27*Math.PI/180)*10,(-9.5-lat)*10];
+const regionOf=e=>{const r=RG[e.region]||RG[SUB[e.city]]||REGIONS.find(x=>x[0].toLowerCase()===String(e.city).toLowerCase());return r&&r[1]===e.state?r[0]:CAP[e.state]};
 const DAYS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
 
@@ -299,6 +335,7 @@ let shared=[];            // events from the shared db
 let SAMPLES=sampleEvents();
 let calMonth=new Date(today.getFullYear(),today.getMonth(),1);
 let calSel=TODAY;
+let mapSel="";
 let limit=60;
 let db=null;
 let isAdmin=false;        // true when this viewer can read the submissions queue
@@ -317,7 +354,7 @@ function cleanShared(id,d){
     state:STATES.includes(d.state)?d.state:"NSW",city:String(d.city||"").slice(0,50),venue:String(d.venue||"").slice(0,80),
     start:/^\d\d:\d\d$/.test(d.start)?d.start:"",end:/^\d\d:\d\d$/.test(d.end)?d.end:"",price:String(d.price||"").slice(0,40),
     level:String(d.level||"All levels").slice(0,20),org:String(d.org||"").slice(0,60),url:safeUrl(d.url),desc:String(d.desc||"").slice(0,600),
-    endDate:/^\d{4}-\d{2}-\d{2}$/.test(d.endDate||"")&&d.endDate>d.date?d.endDate:"",community:1,docId:id,weekly:!!d.weekly};
+    endDate:/^\d{4}-\d{2}-\d{2}$/.test(d.endDate||"")&&d.endDate>d.date?d.endDate:"",region:RG[d.region]&&RG[d.region][1]===d.state?d.region:"",community:1,docId:id,weekly:!!d.weekly};
   if(!base.styles.length)base.styles=["Salsa"];
   if(!d.weekly)return[base];
   const s=parse(d.date);return Array.from({length:8},(_,w)=>({...base,id:id+"-"+w,series:id,date:ymd(addD(s,w*7)),endDate:""}));
@@ -437,7 +474,28 @@ function viewReview(){
   return `<div class="sum"><b>${pending.length} waiting for approval</b><span class="note">Only organisers see this tab. Approved events appear for everyone.</span></div>`+
     (items.length?items.join(""):`<div class="empty"><h3>All caught up</h3><p>New events people send in will appear here for you to approve.</p></div>`);
 }
-const VIEWS={events:viewEvents,calendar:viewCalendar,schools:viewSchools,saved:viewSaved,review:viewReview};
+function viewMap(){
+  const list=all().filter(e=>match(e));
+  const by={};list.forEach(e=>{const k=regionOf(e);(by[k]=by[k]||[]).push(e)});
+  const keys=Object.keys(by).sort((a,b)=>by[b].length-by[a].length);
+  if(!by[mapSel])mapSel=keys[0]||"";
+  const max=Math.max(1,...keys.map(k=>by[k].length));
+  const states=Object.entries(GEO).map(([c,d])=>`<path class="st ${F.states.includes(c)?"on":""}" d="${d}"><title>${c}</title></path>`).join("");
+  const stl=Object.entries(STC).filter(([c])=>c!=="ACT").map(([c,[x,y]])=>{const [px,py]=proj(x,y);return `<text class="stl" x="${px.toFixed(1)}" y="${py.toFixed(1)}" text-anchor="middle">${c}</text>`}).join("");
+  // draw small bubbles last so they stay clickable
+  const bub=[...keys].reverse().map(k=>{const [n,st,lon,lat]=RG[k];const [x,y]=proj(lon,lat);const c=by[k].length;const rad=5+9*Math.sqrt(c/max);
+    const lab=k===mapSel||Object.values(CAP).includes(k)&&k!=="Canberra";
+    return `<g class="b ${k===mapSel?"sel":""}" data-region="${esc(k)}" tabindex="0" role="button" aria-label="${esc(k)}: ${c} events">
+      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rad.toFixed(1)}"></circle><text x="${x.toFixed(1)}" y="${y.toFixed(1)}">${c}</text>
+      ${lab?`<text class="lab" x="${(x>300?x-rad-3:x+rad+3).toFixed(1)}" y="${y.toFixed(1)}" style="text-anchor:${x>300?"end":"start"}">${esc(k)}</text>`:""}</g>`}).join("");
+  const sel=by[mapSel]||[];
+  return `<div class="sum"><b>${list.length} ${list.length===1?"event":"events"} in ${keys.length} ${keys.length===1?"city":"cities"}</b><span class="note">Tap a circle to see what's on there.</span></div>
+   <div class="mapwrap"><div><svg class="map" viewBox="-4 -4 392 353" role="group" aria-label="Map of Australia with dance events by city">${states}${stl}${bub}</svg>
+     ${keys.length?`<div class="regions">${keys.map(k=>`<button type="button" class="chip" data-region="${esc(k)}" aria-pressed="${k===mapSel}">${esc(k)} · ${by[k].length}</button>`).join("")}</div>`:""}</div>
+   <div class="side">${keys.length?`<h2 style="font-size:clamp(24px,4vw,32px)">${esc(mapSel)}</h2><p class="note" style="margin:4px 0 0">${sel.length} ${sel.length===1?"event":"events"} in and around ${esc(mapSel)}</p>${grouped(sel.slice(0,80))}${sel.length>80?`<p class="note">Showing the next 80. Narrow the dates or styles to see the rest.</p>`:""}`
+      :emptyMsg("Nothing on the map yet","Try other filters, or add your own event.")}</div></div>`;
+}
+const VIEWS={map:viewMap,events:viewEvents,calendar:viewCalendar,schools:viewSchools,saved:viewSaved,review:viewReview};
 function view(){const h=location.hash.slice(1);return VIEWS[h]?h:"events"}
 function render(){
   const v=view();
@@ -483,10 +541,13 @@ function openEv(id){
 }
 
 /* ---------- add event ---------- */
+function fillRegions(){const st=$("fState").value||"NSW",cur=$("fRegion").value;
+  $("fRegion").innerHTML=REGIONS.filter(r=>r[1]===st).map(r=>`<option${r[0]===cur?" selected":""}>${r[0]}</option>`).join("");}
 function setupForm(){
   const opts=STYLES.map(([s])=>`<option>${esc(s)}</option>`).join("");
   $("fStyle").innerHTML=opts;$("fStyle2").innerHTML='<option value="">None</option>'+opts;
   $("fState").innerHTML=STATES.map(s=>`<option>${s}</option>`).join("");
+  fillRegions();
   $("fDate").min=TODAY;$("fEnd").min=TODAY;
   if(!$("fDate").value)$("fDate").value=ymd(addD(today,7));
 }
@@ -504,7 +565,7 @@ async function submit(ev){
   if(problems.length){err.textContent="Please add "+problems.join(", ")+".";err.hidden=false;return}
   if(!db){err.textContent="Sending isn't available right now (you may need to be signed in to Claude). Please try again later.";err.hidden=false;return}
   const rec={title:v("fTitle"),type:v("fType"),styles:[v("fStyle"),v("fStyle2")].filter((s,i,a)=>s&&a.indexOf(s)===i),date:v("fDate"),endDate:v("fEnd")>v("fDate")?v("fEnd"):"",
-    start:v("fStart"),end:v("fFinish"),weekly:$("fWeekly").checked,state:v("fState"),city:v("fCity"),venue:v("fVenue"),price:v("fPrice"),level:v("fLevel"),
+    start:v("fStart"),end:v("fFinish"),weekly:$("fWeekly").checked,state:v("fState"),region:v("fRegion"),city:v("fCity"),venue:v("fVenue"),price:v("fPrice"),level:v("fLevel"),
     org:v("fOrg"),url:v("fUrl"),desc:v("fDesc"),created:new Date().toISOString()};
   const id="e"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const btn=ev.submitter||$("addForm").querySelector("[type=submit]");btn.disabled=true;
@@ -555,7 +616,7 @@ async function removeEv(btn){
 
 /* ---------- events ---------- */
 document.addEventListener("click",e=>{
-  const t=e.target.closest("button,[data-ev],a");if(!t)return;
+  const t=e.target.closest("button,[data-ev],a,[data-region]");if(!t)return;
   if(t.dataset.st){toggle(F.states,t.dataset.st);t.setAttribute("aria-pressed",F.states.includes(t.dataset.st));limit=60;saveF();render();return}
   if(t.dataset.sy){toggle(F.styles,t.dataset.sy);t.setAttribute("aria-pressed",F.styles.includes(t.dataset.sy));limit=60;saveF();render();return}
   if(t.dataset.save){e.stopPropagation();const id=t.dataset.save;saved.has(id)?saved.delete(id):saved.add(id);store.set("stepout.saved",[...saved]);
@@ -565,13 +626,14 @@ document.addEventListener("click",e=>{
   if(t.dataset.remove){removeEv(t);return}
   if(t.hasAttribute("data-close")){t.closest("dialog").close();return}
   if(t.hasAttribute("data-reset")){Object.assign(F,{q:"",when:"all",type:"",states:[],styles:[]});saveF();chips();render();return}
+  if(t.dataset.region){mapSel=t.dataset.region;render();return}
   if(t.dataset.day){calSel=t.dataset.day;render();return}
   if(t.id==="prev"||t.id==="next"){calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+(t.id==="next"?1:-1),1);render();return}
   if(t.id==="tod"){calMonth=new Date(today.getFullYear(),today.getMonth(),1);calSel=TODAY;render();return}
   if(t.id==="more"){limit+=60;render();return}
   if(t.dataset.ev){openEv(t.dataset.ev)}
 });
-document.addEventListener("keydown",e=>{const t=e.target.closest?.("[data-ev]");if(t&&(e.key==="Enter"||e.key===" ")&&e.target===t){e.preventDefault();openEv(t.dataset.ev)}});
+document.addEventListener("keydown",e=>{const g=e.target.closest?.("g[data-region]");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();mapSel=g.dataset.region;render();document.querySelector(`g[data-region="${CSS.escape(mapSel)}"]`)?.focus();return}const t=e.target.closest?.("[data-ev]");if(t&&(e.key==="Enter"||e.key===" ")&&e.target===t){e.preventDefault();openEv(t.dataset.ev)}});
 document.querySelectorAll("dialog").forEach(d=>d.addEventListener("click",e=>{if(e.target===d)d.close()}));
 let qt;$("q").addEventListener("input",e=>{clearTimeout(qt);qt=setTimeout(()=>{F.q=e.target.value.trim();limit=60;saveF();render()},150)});
 $("when").addEventListener("change",e=>{F.when=e.target.value;saveF();render()});
@@ -580,6 +642,7 @@ $("showSamples").checked=showSamples;
 $("showSamples").addEventListener("change",e=>{showSamples=e.target.checked;store.set("stepout.samples",showSamples);render()});
 $("addBtn").addEventListener("click",()=>{setupForm();noteText();$("addDlg").showModal()});
 $("addForm").addEventListener("submit",submit);
+$("fState").addEventListener("change",fillRegions);
 function noteText(){
   $("fNote").textContent=!db?"Connecting to the shared calendar…":isAdmin?"You're an organiser, so your event goes live straight away.":"An organiser checks each event before it appears on the calendar.";
   $("fSubmit").textContent=isAdmin?"Publish event":"Send for approval";
