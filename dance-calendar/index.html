@@ -193,8 +193,8 @@ footer{border-top:1px solid var(--line);padding-block:24px;color:var(--mute);fon
 
 <footer>
   <div class="wrap">
-    <p id="srcNote">Events marked “Sample” are made-up examples showing how the calendar works. Events added with “Add an event” are checked by the calendar’s organisers, then shared with everyone who opens this page.</p>
-    <p><label class="check" style="font-size:14px"><input type="checkbox" id="showSamples" checked> Show sample events</label></p>
+    <p id="srcNote">Events marked “Imported” are copied from public event listings each week. Samples (hidden unless you turn them on below) are made-up examples. Events added with “Add an event” are checked by the calendar’s organisers, then shared with everyone who opens this page.</p>
+    <p><label class="check" style="font-size:14px"><input type="checkbox" id="showSamples"> Show sample events, schools and shops</label></p>
   </div>
 </footer>
 
@@ -369,7 +369,7 @@ function sampleEvents(){
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const F=Object.assign({q:"",when:"all",type:"",states:[],styles:[]},store.get("stepout.filters",{}));
 let saved=new Set(store.get("stepout.saved",[]));
-let showSamples=store.get("stepout.samples",true);
+let showSamples=store.get("stepout.samples",false);
 let shared=[];            // events from the shared db
 let SAMPLES=sampleEvents();
 let calMonth=new Date(today.getFullYear(),today.getMonth(),1);
@@ -483,7 +483,7 @@ function viewSchools(){
     <div class="tags">${[...s.styles].map(x=>`<span class="tag" style="background:${SC[x]}">${esc(x)}</span>`).join("")}</div>
     <table class="tt">${[...s.cls.values()].map(e=>`<tr><td>${DAYS[parse(e.date).getDay()]}</td><td>${fmtT(e.start)} · ${esc(e.title)}</td></tr>`).join("")}</table></article>`));
   return `<div class="sum"><b>${cards.length} ${cards.length===1?"school":"schools"}</b><span class="note">Weekly timetables. Tap “Add an event” and choose “Class” to list your school.</span></div>`+
-   (cards.length?`<div class="schools">${cards.join("")}</div>`:emptyMsg("No schools here yet","Run classes? Add them and they'll show up for dancers in your state."));
+   (cards.length?`<div class="schools">${cards.join("")}</div>`:`<div class="empty"><h3>No schools listed yet</h3><p>Run classes? Tap “Add an event”, choose “Class (school)” and tick “Repeats every week”. Your timetable will show here once approved.</p></div>`);
 }
 function recompute(){
   const live=new Set([...shared.map(e=>e.docId),...shops.map(p=>p.id)]);
@@ -561,7 +561,7 @@ function viewShop(){
   return `<div class="sum"><b>${list.length} ${list.length===1?"shop":"shops"}</b><button class="btn" type="button" id="suggestShop">${isAdmin?"Add a shop":"Suggest a shop"}</button></div>
     <div class="row" style="margin-bottom:16px"><button type="button" class="chip" data-cat="" aria-pressed="${!shopCat}">Everything</button>${Object.entries(SHOPCATS).map(([k,v])=>`<button type="button" class="chip" data-cat="${k}" aria-pressed="${shopCat===k}">${v}</button>`).join("")}</div>
     <p class="note" style="margin:-6px 0 16px">Shops that ship Australia-wide show for every state. You buy on each shop's own website.</p>`+
-    (list.length?`<div class="schools">${list.map(shopCard).join("")}</div>`:emptyMsg("No shops match","Try another category or state, or suggest a shop you love."));
+    (list.length?`<div class="schools">${list.map(shopCard).join("")}</div>`:(shops.length?emptyMsg("No shops match","Try another category or state, or suggest a shop you love."):`<div class="empty"><h3>No shops listed yet</h3><p>Know a great place for dance shoes or dancewear? Suggest it and it'll appear here once approved.</p></div>`));
 }
 const VIEWS={shop:viewShop,map:viewMap,events:viewEvents,calendar:viewCalendar,schools:viewSchools,saved:viewSaved,review:viewReview};
 function view(){const h=location.hash.slice(1);return VIEWS[h]?h:"events"}
