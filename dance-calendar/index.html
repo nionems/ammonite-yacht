@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Step Out dance calendar</title>
-<meta name="claude:search" content="A dance calendar for all of Australia: classes, schools, socials, workshops and festivals for every dance style, filtered by state, style, type and date. People browse a list, month calendar or map of Australia, save events, add them to Google Calendar, and submit their own events for everyone to see. People send in their own events, which organisers approve before they appear. Bold red header with style-coloured tags, like an events listing or gig guide for dancers.">
+<meta name="claude:search" content="A dance calendar for all of Australia: classes, schools, socials, workshops and festivals for every dance style, filtered by state, style, type and date. People browse a list, month calendar or map of Australia, find dance shops for shoes and dancewear, save events, add them to Google Calendar, and submit their own events for everyone to see. People send in their own events, which organisers approve before they appear. Bold red header with style-coloured tags, like an events listing or gig guide for dancers.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -134,6 +134,11 @@ textarea{min-height:90px;resize:vertical}
 .side{max-height:min(78vh,760px);overflow:auto}
 @media(max-width:900px){.side{max-height:none}}
 .regions{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0}
+.shop{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:6px}
+.shop h3{font-size:20px}
+.shop p{margin:4px 0 0}
+.shop .acts{margin-top:auto;padding-top:10px}
+.cat{font-size:13px;padding:2px 10px;border-radius:999px;background:var(--teal);color:#fff;font-weight:600}
 footer{border-top:1px solid var(--line);padding-block:24px;color:var(--mute);font-size:14px}
 </style>
 </head>
@@ -152,6 +157,7 @@ footer{border-top:1px solid var(--line);padding-block:24px;color:var(--mute);fon
       <a href="#calendar">Calendar</a>
       <a href="#map">Map</a>
       <a href="#schools">Schools</a>
+      <a href="#shop">Shop</a>
       <a href="#saved">Saved <span id="savedN"></span></a>
       <a href="#review" id="reviewTab" hidden>Review <span id="reviewN"></span></a>
     </nav>
@@ -230,6 +236,28 @@ footer{border-top:1px solid var(--line);padding-block:24px;color:var(--mute);fon
       <p class="err" id="fErr" hidden></p>
       <p class="note" id="fNote"></p>
       <div class="acts"><button class="btn p" type="submit" id="fSubmit">Send for approval</button><button class="btn" type="button" data-close>Cancel</button></div>
+    </form>
+  </div>
+</dialog>
+
+<dialog id="shopDlg">
+  <div class="dh"><h2>Suggest a dance shop</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+  <div class="db">
+    <form id="shopForm" novalidate>
+      <label>Shop name<input id="sName" required maxlength="70" placeholder="Shop name"></label>
+      <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600;font-size:14px;margin-bottom:6px">What they sell</legend>
+        <div class="row" id="sCats"></div></fieldset>
+      <div class="f2">
+        <label>Main style<select id="sStyle"><option value="">All styles</option></select></label>
+        <label>State<select id="sState"></select></label>
+        <label>Suburb / city<input id="sCity" maxlength="50" placeholder="Leave empty if online only"></label>
+      </div>
+      <label class="check"><input type="checkbox" id="sOnline" checked> Sells online and ships across Australia</label>
+      <label>Shop website<input id="sUrl" type="url" required maxlength="200" placeholder="https://"></label>
+      <label>About the shop<textarea id="sDesc" maxlength="400" placeholder="Brands, sizes, fittings, discounts for students…"></textarea></label>
+      <p class="err" id="sErr" hidden></p>
+      <p class="note" id="sNote"></p>
+      <div class="acts"><button class="btn p" type="submit" id="sSubmit">Send for approval</button><button class="btn" type="button" data-close>Cancel</button></div>
     </form>
   </div>
 </dialog>
@@ -315,6 +343,17 @@ const ONEOFF=[
  [45,1,"Belly Dance Hafla","social",["Belly dance"],"NSW","Newtown","Community hall","18:30","22:00","$15","Performances and open floor with live drummers.","Northside Flamenco & Belly Dance"],
  [52,2,"Adelaide Swing Festival","festival",["Lindy Hop","Blues"],"SA","Adelaide","City ballroom","11:00","01:00","From $120","Two days of classes, live bands both nights.","Swing Adelaide"],
 ];
+const SHOPCATS={shoes:"Dance shoes",wear:"Dancewear",costume:"Costumes",acc:"Accessories",used:"Second-hand"};
+const SHOPS=[
+ {id:"p1",name:"Twirl Shoe Co.",cats:["shoes"],styles:["Salsa","Bachata","Latin"],state:"NSW",city:"Marrickville",online:1,desc:"Latin and social dance heels and flats, suede soles, sizes 34 to 44. Fittings by appointment."},
+ {id:"p2",name:"Floorcraft Dancewear",cats:["wear","acc"],styles:["Ballet","Contemporary","Jazz"],state:"VIC",city:"Richmond",online:1,desc:"Leotards, tights, warm-ups and pointe shoe accessories for studios and adult dancers."},
+ {id:"p3",name:"Sequin & Spark Costumes",cats:["costume"],styles:["Ballroom","Latin"],state:"QLD",city:"Southport",online:0,desc:"Made-to-measure ballroom gowns and Latin dresses, plus hire for first competitions."},
+ {id:"p4",name:"Groove Sneaker Lab",cats:["shoes","wear"],styles:["Hip Hop","Breaking","K-pop"],state:"WA",city:"Fremantle",online:1,desc:"Split-sole dance sneakers, cargo pants and crew merch."},
+ {id:"p5",name:"Second Step Exchange",cats:["used"],styles:[],state:"SA",city:"",online:1,desc:"Buy and sell pre-loved dance shoes and costumes from dancers around Australia."},
+ {id:"p6",name:"Milonga Shoes Hobart",cats:["shoes","acc"],styles:["Tango"],state:"TAS",city:"Hobart",online:0,desc:"Tango heels and men's shoes, shoe brushes and suede care."},
+ {id:"p7",name:"Swing Era Threads",cats:["wear","acc"],styles:["Lindy Hop","Blues"],state:"VIC",city:"Brunswick",online:1,desc:"Vintage-style dresses, high-waisted trousers and suspenders made for dancing."},
+ {id:"p8",name:"Bellydance Bazaar",cats:["costume","acc"],styles:["Belly dance","Bollywood"],state:"NSW",city:"Auburn",online:1,desc:"Hip scarves, coin belts, veils and full performance sets."},
+];
 function sampleEvents(){
   const out=[];
   ONEOFF.forEach((r,i)=>{const d=addD(today,r[0]);out.push({id:"x"+i,sample:1,title:r[2],type:r[3],styles:r[4],state:r[5],city:r[6],venue:r[7],date:ymd(d),endDate:r[1]>1?ymd(addD(d,r[1]-1)):"",start:r[8],end:r[9],price:r[10],desc:r[11],org:r[12],level:"All levels"})});
@@ -344,6 +383,8 @@ let subDocs=[];           // organisers: every visitor's submissions doc
 let reviewed={};          // id -> {status}
 let mine=[];              // this visitor's own submissions
 let uid=null;
+let shops=[];             // approved shops from the shared db
+let shopCat="";
 
 const $=id=>document.getElementById(id);
 const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),2200)};
@@ -445,16 +486,16 @@ function viewSchools(){
    (cards.length?`<div class="schools">${cards.join("")}</div>`:emptyMsg("No schools here yet","Run classes? Add them and they'll show up for dancers in your state."));
 }
 function recompute(){
-  const live=new Set(shared.map(e=>e.docId));
+  const live=new Set([...shared.map(e=>e.docId),...shops.map(p=>p.id)]);
   pending=subDocs.flatMap(d=>(Array.isArray(d.data.items)?d.data.items:[]).map(it=>({id:String(it.id||""),uid:d.id,data:it})))
     .filter(p=>p.id&&!reviewed[p.id]&&!live.has(p.id)).sort((a,b)=>String(a.data.created).localeCompare(String(b.data.created)));
 }
 function mineHtml(){
-  const list=mine.filter(it=>it&&typeof it.title==="string"&&String(it.endDate||it.date)>=TODAY);
+  const list=mine.filter(it=>it&&(it.kind==="shop"?typeof it.name==="string":typeof it.title==="string"&&String(it.endDate||it.date)>=TODAY));
   if(!list.length)return"";
   const st=it=>{const r=reviewed[it.id]?.status;return r==="approved"?["Approved","ok"]:r==="rejected"?["Not approved","no"]:["Waiting for approval",""]};
-  return `<section class="day"><h2>Events you sent<span>${list.length}</span></h2>${list.map(it=>{const [t,c]=st(it);
-    return `<div class="rv"><div class="t">${esc(it.title)}</div><div class="meta">${/^\d{4}-\d{2}-\d{2}$/.test(it.date)?fmtD(it.date):""} · ${esc(it.city)}</div><div class="tags"><span class="type" style="${c==="ok"?"background:var(--teal);color:#fff;border-color:var(--teal)":c==="no"?"color:var(--redd)":""}">${t}</span></div></div>`}).join("")}</section>`;
+  return `<section class="day"><h2>Things you sent<span>${list.length}</span></h2>${list.map(it=>{const [t,c]=st(it);
+    return `<div class="rv"><div class="t">${esc(it.kind==="shop"?it.name:it.title)}</div><div class="meta">${it.kind==="shop"?"Shop":/^\d{4}-\d{2}-\d{2}$/.test(it.date)?fmtD(it.date):""} · ${esc(it.city||it.state)}</div><div class="tags"><span class="type" style="${c==="ok"?"background:var(--teal);color:#fff;border-color:var(--teal)":c==="no"?"color:var(--redd)":""}">${t}</span></div></div>`}).join("")}</section>`;
 }
 function viewSaved(){
   const list=all().filter(e=>saved.has(e.id)&&lastDay(e)>=TODAY);
@@ -463,7 +504,11 @@ function viewSaved(){
 }
 function viewReview(){
   if(!isAdmin)return `<div class="empty"><h3>Organisers only</h3><p>Only the calendar's organisers can review new events.</p></div>`;
-  const items=pending.map(({id,data})=>{const e=cleanShared(id,data)[0];if(!e)return `<article class="rv"><b>Unreadable submission</b><div class="acts"><button type="button" class="btn no" data-reject="${esc(id)}">Delete</button></div></article>`;
+  const items=pending.map(({id,data})=>{
+    if(data.kind==="shop"){const p=cleanShop(id,data);if(!p)return "";
+      return `<div class="rv"><span class="type">Shop</span>${shopCard({...p,community:0})}${data.url&&!p.url?`<p class="err">Link removed: it didn't start with https://</p>`:""}
+        <div class="acts"><button type="button" class="btn ok" data-approve="${esc(id)}">Approve shop</button><button type="button" class="btn no" data-reject="${esc(id)}">Reject</button></div></div>`}
+    const e=cleanShared(id,data)[0];if(!e)return `<article class="rv"><b>Unreadable submission</b><div class="acts"><button type="button" class="btn no" data-reject="${esc(id)}">Delete</button></div></article>`;
     const time=e.start?fmtT(e.start)+(e.end?" to "+fmtT(e.end):""):"";
     return `<article class="rv"><div class="t">${esc(e.title)}</div>
       <div class="meta">${e.endDate?fmtD(e.date)+" to "+fmtD(e.endDate):fmtD(e.date)}${time?" · "+time:""}${e.weekly?" · weekly for 8 weeks":""}</div>
@@ -495,12 +540,35 @@ function viewMap(){
    <div class="side">${keys.length?`<h2 style="font-size:clamp(24px,4vw,32px)">${esc(mapSel)}</h2><p class="note" style="margin:4px 0 0">${sel.length} ${sel.length===1?"event":"events"} in and around ${esc(mapSel)}</p>${grouped(sel.slice(0,80))}${sel.length>80?`<p class="note">Showing the next 80. Narrow the dates or styles to see the rest.</p>`:""}`
       :emptyMsg("Nothing on the map yet","Try other filters, or add your own event.")}</div></div>`;
 }
-const VIEWS={map:viewMap,events:viewEvents,calendar:viewCalendar,schools:viewSchools,saved:viewSaved,review:viewReview};
+function cleanShop(id,d){
+  if(!d||typeof d.name!=="string")return null;
+  return {id,name:d.name.slice(0,70),cats:(Array.isArray(d.cats)?d.cats:[]).filter(c=>SHOPCATS[c]),styles:(Array.isArray(d.styles)?d.styles:[]).filter(s=>SC[s]).slice(0,3),
+    state:STATES.includes(d.state)?d.state:"NSW",city:String(d.city||"").slice(0,50),online:!!d.online,url:safeUrl(d.url),desc:String(d.desc||"").slice(0,400),community:1};
+}
+function shopCard(p){
+  const where=[p.city?`Shop in ${p.city}, ${p.state}`:`Based in ${p.state}`,p.online?"ships Australia-wide":""].filter(Boolean).join(" · ");
+  return `<article class="shop"><h3>${esc(p.name)}</h3><div class="meta">${esc(where)}${p.sample?" · Sample":""}</div>
+    <div class="tags">${p.cats.map(c=>`<span class="cat">${SHOPCATS[c]}</span>`).join("")}${p.styles.map(x=>`<span class="tag" style="background:${SC[x]}">${esc(x)}</span>`).join("")}</div>
+    ${p.desc?`<p>${esc(p.desc)}</p>`:""}
+    <div class="acts">${p.url?`<a class="btn p" href="${esc(p.url)}" target="_blank" rel="noopener">Visit shop</a>`:p.sample?'<span class="note">Sample shop: no website.</span>':""}
+      ${p.community&&isAdmin?`<button type="button" class="btn no" data-rmshop="${esc(p.id)}">Remove</button>`:""}</div></article>`;
+}
+function viewShop(){
+  const q=F.q.toLowerCase();
+  const list=[...(showSamples?SHOPS.map(x=>({...x,sample:1})):[]),...shops].filter(p=>(!shopCat||p.cats.includes(shopCat))&&(!F.states.length||F.states.includes(p.state)||p.online)
+    &&(!F.styles.length||!p.styles.length||p.styles.some(x=>F.styles.includes(x)))&&(!q||[p.name,p.city,p.desc,p.styles.join(" ")].join(" ").toLowerCase().includes(q)))
+    .sort((a,b)=>(a.sample||0)-(b.sample||0)||a.name.localeCompare(b.name));
+  return `<div class="sum"><b>${list.length} ${list.length===1?"shop":"shops"}</b><button class="btn" type="button" id="suggestShop">${isAdmin?"Add a shop":"Suggest a shop"}</button></div>
+    <div class="row" style="margin-bottom:16px"><button type="button" class="chip" data-cat="" aria-pressed="${!shopCat}">Everything</button>${Object.entries(SHOPCATS).map(([k,v])=>`<button type="button" class="chip" data-cat="${k}" aria-pressed="${shopCat===k}">${v}</button>`).join("")}</div>
+    <p class="note" style="margin:-6px 0 16px">Shops that ship Australia-wide show for every state. You buy on each shop's own website.</p>`+
+    (list.length?`<div class="schools">${list.map(shopCard).join("")}</div>`:emptyMsg("No shops match","Try another category or state, or suggest a shop you love."));
+}
+const VIEWS={shop:viewShop,map:viewMap,events:viewEvents,calendar:viewCalendar,schools:viewSchools,saved:viewSaved,review:viewReview};
 function view(){const h=location.hash.slice(1);return VIEWS[h]?h:"events"}
 function render(){
   const v=view();
   document.querySelectorAll("#tabs a").forEach(a=>a.getAttribute("href")==="#"+v?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
-  $("when").disabled=v==="calendar"||v==="schools";
+  $("when").disabled=v==="calendar"||v==="schools"||v==="shop";$("type").disabled=v==="shop";
   $("main").innerHTML=VIEWS[v]();
   const n=all().filter(e=>saved.has(e.id)&&lastDay(e)>=TODAY).length;$("savedN").textContent=n?"("+n+")":"";
   $("reviewTab").hidden=!isAdmin;$("reviewN").textContent=pending.length?"("+pending.length+")":"";
@@ -575,11 +643,7 @@ async function submit(ev){
       toast("Event published");
       F.states=[rec.state];F.styles=[];F.type="";F.q="";F.when="all";saveF();chips();location.hash="#events";
     }else{
-      if(!uid)throw new Error("please sign in to Claude to send an event.");
-      const ref=db.doc("submissions/"+uid);const snap=await ref.get();
-      const items=(snap.exists&&Array.isArray(snap.data().items)?[...snap.data().items]:[]).filter(it=>String(it.endDate||it.date)>=TODAY).slice(-19);
-      items.push({...rec,id});
-      await ref.set({items});
+      await queue({...rec,id});
       toast("Thanks! It'll appear once an organiser approves it. Track it under Saved.");
     }
     $("addForm").reset();setupForm();$("addDlg").close();render();
@@ -587,6 +651,39 @@ async function submit(ev){
   finally{btn.disabled=false}
 }
 
+async function queue(item){
+  if(!uid)throw new Error("please sign in to Claude to send this.");
+  const ref=db.doc("submissions/"+uid);const snap=await ref.get();
+  const items=(snap.exists&&Array.isArray(snap.data().items)?[...snap.data().items]:[]).filter(it=>it.kind==="shop"||String(it.endDate||it.date)>=TODAY).slice(-19);
+  items.push(item);await ref.set({items});
+}
+/* ---------- shops ---------- */
+function openShopForm(){
+  $("sCats").innerHTML=Object.entries(SHOPCATS).map(([k,v])=>`<label class="check" style="font-size:15px"><input type="checkbox" id="sc_${k}" value="${k}"> ${v}</label>`).join("");
+  $("sStyle").innerHTML='<option value="">All styles</option>'+STYLES.map(([x])=>`<option>${esc(x)}</option>`).join("");
+  $("sState").innerHTML=STATES.map(x=>`<option>${x}</option>`).join("");
+  $("sNote").textContent=isAdmin?"You're an organiser, so the shop is listed straight away.":"An organiser checks each shop before it's listed.";
+  $("sSubmit").textContent=isAdmin?"Add shop":"Send for approval";
+  $("sErr").hidden=true;$("shopDlg").showModal();
+}
+async function submitShop(ev){
+  ev.preventDefault();const err=$("sErr");err.hidden=true;const v=id=>$(id).value.trim();
+  const cats=[...document.querySelectorAll("#sCats input:checked")].map(i=>i.value);
+  const probs=[];if(!v("sName"))probs.push("the shop name");if(!cats.length)probs.push("what they sell");if(!safeUrl(v("sUrl")))probs.push("a website starting with https://");
+  if(probs.length){err.textContent="Please add "+probs.join(", ")+".";err.hidden=false;return}
+  if(!db){err.textContent="Sending isn't available right now (you may need to be signed in to Claude).";err.hidden=false;return}
+  const rec={kind:"shop",name:v("sName"),cats,styles:v("sStyle")?[v("sStyle")]:[],state:v("sState"),city:v("sCity"),online:$("sOnline").checked,url:v("sUrl"),desc:v("sDesc"),created:new Date().toISOString()};
+  const id="s"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const btn=$("sSubmit");btn.disabled=true;
+  try{if(isAdmin){await db.doc("shops/"+id).set(rec);toast("Shop added")}else{await queue({...rec,id});toast("Thanks! It'll be listed once an organiser approves it.")}
+    $("shopForm").reset();$("shopDlg").close();render()}
+  catch(e){err.textContent="Couldn't send: "+(e?.message||"permission denied");err.hidden=false}
+  finally{btn.disabled=false}
+}
+async function removeShop(btn){
+  if(!confirmStep(btn,"Tap again to remove"))return;btn.disabled=true;
+  try{await db.doc("shops/"+btn.dataset.rmshop).delete();toast("Shop removed")}catch(e){btn.disabled=false;toast("Couldn't remove: "+(e?.message||"permission denied"))}
+}
 /* ---------- approval (organisers) ---------- */
 function confirmStep(btn,label){ // two-tap confirm, since confirm() is blocked
   if(btn.dataset.armed){return true}
@@ -598,7 +695,7 @@ async function approve(btn){
   btn.disabled=true;
   try{const rec={...p.data,url:safeUrl(p.data.url),approved:new Date().toISOString()};
     delete rec.id;
-    await db.doc("events/"+p.id).set(rec);await db.doc("reviewed/"+p.id).set({status:"approved",at:new Date().toISOString()});toast("Approved — now live for everyone")}
+    await db.doc((rec.kind==="shop"?"shops/":"events/")+p.id).set(rec);await db.doc("reviewed/"+p.id).set({status:"approved",at:new Date().toISOString()});toast("Approved — now live for everyone")}
   catch(e){btn.disabled=false;toast("Couldn't approve: "+(e?.message||"permission denied"))}
 }
 async function reject(btn){
@@ -626,6 +723,9 @@ document.addEventListener("click",e=>{
   if(t.dataset.remove){removeEv(t);return}
   if(t.hasAttribute("data-close")){t.closest("dialog").close();return}
   if(t.hasAttribute("data-reset")){Object.assign(F,{q:"",when:"all",type:"",states:[],styles:[]});saveF();chips();render();return}
+  if(t.dataset.cat!==undefined&&t.classList.contains("chip")){shopCat=t.dataset.cat;render();return}
+  if(t.id==="suggestShop"){openShopForm();return}
+  if(t.dataset.rmshop){removeShop(t);return}
   if(t.dataset.region){mapSel=t.dataset.region;render();return}
   if(t.dataset.day){calSel=t.dataset.day;render();return}
   if(t.id==="prev"||t.id==="next"){calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+(t.id==="next"?1:-1),1);render();return}
@@ -643,6 +743,7 @@ $("showSamples").addEventListener("change",e=>{showSamples=e.target.checked;stor
 $("addBtn").addEventListener("click",()=>{setupForm();noteText();$("addDlg").showModal()});
 $("addForm").addEventListener("submit",submit);
 $("fState").addEventListener("change",fillRegions);
+$("shopForm").addEventListener("submit",submitShop);
 function noteText(){
   $("fNote").textContent=!db?"Connecting to the shared calendar…":isAdmin?"You're an organiser, so your event goes live straight away.":"An organiser checks each event before it appears on the calendar.";
   $("fSubmit").textContent=isAdmin?"Publish event":"Send for approval";
@@ -661,6 +762,7 @@ chips();setupForm();render();
     db.collection("events").onSnapshot(snap=>{
       shared=snap.docs.flatMap(d=>cleanShared(d.id,d.data()));recompute();render();
     },err=>console.warn("events",err));
+    db.collection("shops").onSnapshot(snap=>{shops=snap.docs.map(d=>cleanShop(d.id,d.data())).filter(Boolean);recompute();render()},err=>console.warn("shops",err));
     db.collection("reviewed").onSnapshot(snap=>{reviewed=Object.fromEntries(snap.docs.map(d=>[d.id,d.data()]));recompute();render()},()=>{});
     const user=await window.claude.use("user");
     // Organisers = the owner and Editors. Only they can read the approval queue and publish.
@@ -673,6 +775,6 @@ chips();setupForm();render();
 })();
 }
 </script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#addForm input,#addForm textarea,#addForm select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#addForm input,#addForm textarea,#addForm select,#shopForm input,#shopForm textarea,#shopForm select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
