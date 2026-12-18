@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Step Out dance calendar</title>
-<meta name="claude:search" content="A dance calendar for all of Australia: classes, schools, socials, workshops and festivals for every dance style, filtered by state, style, type and date. People browse a list or month calendar, save events, add them to Google Calendar, and submit their own events for everyone to see. Bold red header with style-coloured tags, like an events listing or gig guide for dancers.">
+<meta name="claude:search" content="A dance calendar for all of Australia: classes, schools, socials, workshops and festivals for every dance style, filtered by state, style, type and date. People browse a list or month calendar, save events, add them to Google Calendar, and submit their own events for everyone to see. People send in their own events, which organisers approve before they appear. Bold red header with style-coloured tags, like an events listing or gig guide for dancers.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -113,6 +113,10 @@ textarea{min-height:90px;resize:vertical}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:600;z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
+.rv{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:14px}
+.rv .acts{margin-top:12px}
+.btn.ok{background:var(--teal);color:#fff;border-color:var(--teal)}
+.btn.no{color:var(--redd)}
 footer{border-top:1px solid var(--line);padding-block:24px;color:var(--mute);font-size:14px}
 </style>
 </head>
@@ -131,6 +135,7 @@ footer{border-top:1px solid var(--line);padding-block:24px;color:var(--mute);fon
       <a href="#calendar">Calendar</a>
       <a href="#schools">Schools</a>
       <a href="#saved">Saved <span id="savedN"></span></a>
+      <a href="#review" id="reviewTab" hidden>Review <span id="reviewN"></span></a>
     </nav>
   </div>
 </header>
@@ -164,7 +169,7 @@ footer{border-top:1px solid var(--line);padding-block:24px;color:var(--mute);fon
 
 <footer>
   <div class="wrap">
-    <p id="srcNote">Events marked “Sample” are made-up examples showing how the calendar works. Events added with “Add an event” are shared with everyone who opens this page.</p>
+    <p id="srcNote">Events marked “Sample” are made-up examples showing how the calendar works. Events added with “Add an event” are checked by the calendar’s organisers, then shared with everyone who opens this page.</p>
     <p><label class="check" style="font-size:14px"><input type="checkbox" id="showSamples" checked> Show sample events</label></p>
   </div>
 </footer>
@@ -205,7 +210,7 @@ footer{border-top:1px solid var(--line);padding-block:24px;color:var(--mute);fon
       <label>Details<textarea id="fDesc" maxlength="600" placeholder="What to expect, dress code, partner needed or not…"></textarea></label>
       <p class="err" id="fErr" hidden></p>
       <p class="note" id="fNote"></p>
-      <div class="acts"><button class="btn p" type="submit">Publish event</button><button class="btn" type="button" data-close>Cancel</button></div>
+      <div class="acts"><button class="btn p" type="submit" id="fSubmit">Send for approval</button><button class="btn" type="button" data-close>Cancel</button></div>
     </form>
   </div>
 </dialog>
@@ -296,17 +301,23 @@ let calMonth=new Date(today.getFullYear(),today.getMonth(),1);
 let calSel=TODAY;
 let limit=60;
 let db=null;
+let isAdmin=false;        // true when this viewer can read the submissions queue
+let pending=[];           // [{id,uid,data}] awaiting approval
+let subDocs=[];           // organisers: every visitor's submissions doc
+let reviewed={};          // id -> {status}
+let mine=[];              // this visitor's own submissions
+let uid=null;
 
 const $=id=>document.getElementById(id);
 const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),2200)};
 
 function cleanShared(id,d){
   if(!d||typeof d.title!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(d.date||""))return[];
-  const base={id,title:d.title.slice(0,90),type:TYPES[d.type]?d.type:"social",styles:(Array.isArray(d.styles)?d.styles:[]).filter(s=>SC[s]).slice(0,2),
+  const base={id,date:d.date,title:d.title.slice(0,90),type:TYPES[d.type]?d.type:"social",styles:(Array.isArray(d.styles)?d.styles:[]).filter(s=>SC[s]).slice(0,2),
     state:STATES.includes(d.state)?d.state:"NSW",city:String(d.city||"").slice(0,50),venue:String(d.venue||"").slice(0,80),
     start:/^\d\d:\d\d$/.test(d.start)?d.start:"",end:/^\d\d:\d\d$/.test(d.end)?d.end:"",price:String(d.price||"").slice(0,40),
     level:String(d.level||"All levels").slice(0,20),org:String(d.org||"").slice(0,60),url:safeUrl(d.url),desc:String(d.desc||"").slice(0,600),
-    endDate:/^\d{4}-\d{2}-\d{2}$/.test(d.endDate||"")&&d.endDate>d.date?d.endDate:"",community:1};
+    endDate:/^\d{4}-\d{2}-\d{2}$/.test(d.endDate||"")&&d.endDate>d.date?d.endDate:"",community:1,docId:id,weekly:!!d.weekly};
   if(!base.styles.length)base.styles=["Salsa"];
   if(!d.weekly)return[base];
   const s=parse(d.date);return Array.from({length:8},(_,w)=>({...base,id:id+"-"+w,series:id,date:ymd(addD(s,w*7)),endDate:""}));
@@ -396,12 +407,37 @@ function viewSchools(){
   return `<div class="sum"><b>${cards.length} ${cards.length===1?"school":"schools"}</b><span class="note">Weekly timetables. Tap “Add an event” and choose “Class” to list your school.</span></div>`+
    (cards.length?`<div class="schools">${cards.join("")}</div>`:emptyMsg("No schools here yet","Run classes? Add them and they'll show up for dancers in your state."));
 }
+function recompute(){
+  const live=new Set(shared.map(e=>e.docId));
+  pending=subDocs.flatMap(d=>(Array.isArray(d.data.items)?d.data.items:[]).map(it=>({id:String(it.id||""),uid:d.id,data:it})))
+    .filter(p=>p.id&&!reviewed[p.id]&&!live.has(p.id)).sort((a,b)=>String(a.data.created).localeCompare(String(b.data.created)));
+}
+function mineHtml(){
+  const list=mine.filter(it=>it&&typeof it.title==="string"&&String(it.endDate||it.date)>=TODAY);
+  if(!list.length)return"";
+  const st=it=>{const r=reviewed[it.id]?.status;return r==="approved"?["Approved","ok"]:r==="rejected"?["Not approved","no"]:["Waiting for approval",""]};
+  return `<section class="day"><h2>Events you sent<span>${list.length}</span></h2>${list.map(it=>{const [t,c]=st(it);
+    return `<div class="rv"><div class="t">${esc(it.title)}</div><div class="meta">${/^\d{4}-\d{2}-\d{2}$/.test(it.date)?fmtD(it.date):""} · ${esc(it.city)}</div><div class="tags"><span class="type" style="${c==="ok"?"background:var(--teal);color:#fff;border-color:var(--teal)":c==="no"?"color:var(--redd)":""}">${t}</span></div></div>`}).join("")}</section>`;
+}
 function viewSaved(){
   const list=all().filter(e=>saved.has(e.id)&&lastDay(e)>=TODAY);
   return `<div class="sum"><b>${list.length} saved</b><span class="note">Saved on this device. Tap the heart on any event.</span></div>`+
-   (list.length?grouped(list):`<div class="empty"><h3>Nothing saved yet</h3><p>Tap the heart on an event to keep it here.</p></div>`);
+   (list.length?grouped(list):`<div class="empty"><h3>Nothing saved yet</h3><p>Tap the heart on an event to keep it here.</p></div>`)+mineHtml();
 }
-const VIEWS={events:viewEvents,calendar:viewCalendar,schools:viewSchools,saved:viewSaved};
+function viewReview(){
+  if(!isAdmin)return `<div class="empty"><h3>Organisers only</h3><p>Only the calendar's organisers can review new events.</p></div>`;
+  const items=pending.map(({id,data})=>{const e=cleanShared(id,data)[0];if(!e)return `<article class="rv"><b>Unreadable submission</b><div class="acts"><button type="button" class="btn no" data-reject="${esc(id)}">Delete</button></div></article>`;
+    const time=e.start?fmtT(e.start)+(e.end?" to "+fmtT(e.end):""):"";
+    return `<article class="rv"><div class="t">${esc(e.title)}</div>
+      <div class="meta">${e.endDate?fmtD(e.date)+" to "+fmtD(e.endDate):fmtD(e.date)}${time?" · "+time:""}${e.weekly?" · weekly for 8 weeks":""}</div>
+      <div class="meta">${esc([e.venue,e.city,e.state].filter(Boolean).join(" · "))}${e.price?" · "+esc(e.price):""}${e.org?" · by "+esc(e.org):""}</div>
+      <div class="tags">${e.styles.map(s=>`<span class="tag" style="background:${SC[s]}">${esc(s)}</span>`).join("")}<span class="type">${TYPES[e.type]}</span><span class="type">${esc(e.level)}</span></div>
+      ${e.desc?`<p>${esc(e.desc)}</p>`:""}${e.url?`<p class="meta">Link: <a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.url)}</a></p>`:data.url?`<p class="err">Link removed: it didn't start with https://</p>`:""}
+      <div class="acts"><button type="button" class="btn ok" data-approve="${esc(id)}">Approve and publish</button><button type="button" class="btn no" data-reject="${esc(id)}">Reject</button></div></article>`});
+  return `<div class="sum"><b>${pending.length} waiting for approval</b><span class="note">Only organisers see this tab. Approved events appear for everyone.</span></div>`+
+    (items.length?items.join(""):`<div class="empty"><h3>All caught up</h3><p>New events people send in will appear here for you to approve.</p></div>`);
+}
+const VIEWS={events:viewEvents,calendar:viewCalendar,schools:viewSchools,saved:viewSaved,review:viewReview};
 function view(){const h=location.hash.slice(1);return VIEWS[h]?h:"events"}
 function render(){
   const v=view();
@@ -409,6 +445,7 @@ function render(){
   $("when").disabled=v==="calendar"||v==="schools";
   $("main").innerHTML=VIEWS[v]();
   const n=all().filter(e=>saved.has(e.id)&&lastDay(e)>=TODAY).length;$("savedN").textContent=n?"("+n+")":"";
+  $("reviewTab").hidden=!isAdmin;$("reviewN").textContent=pending.length?"("+pending.length+")":"";
 }
 
 /* ---------- event detail ---------- */
@@ -439,6 +476,7 @@ function openEv(id){
        <a class="btn" href="${esc(gcal(e))}" target="_blank" rel="noopener">Add to Google Calendar</a>
        ${e.url?`<a class="btn" href="${esc(e.url)}" target="_blank" rel="noopener">Website / tickets</a>`:""}
        <button type="button" class="btn" id="copyEv">Copy details</button>
+       ${e.community&&isAdmin?`<button type="button" class="btn no" data-remove="${esc(e.docId)}">${e.weekly?"Remove all 8 weeks":"Remove event"}</button>`:""}
      </div></div>`;
   dlg.querySelector("#copyEv").onclick=async()=>{try{await navigator.clipboard.writeText(`${e.title}\n${when}${time?" · "+time:""}\n${[e.venue,e.city,e.state].filter(Boolean).join(", ")}${e.price?"\n"+e.price:""}${e.url?"\n"+e.url:""}`);toast("Copied — paste it to your friends")}catch{toast("Couldn't copy here")}};
   dlg.showModal();
@@ -464,19 +502,55 @@ async function submit(ev){
   if(v("fUrl")&&!safeUrl(v("fUrl")))problems.push("a link starting with https://");
   if(v("fEnd")&&v("fEnd")<v("fDate"))problems.push("an end date after the start date");
   if(problems.length){err.textContent="Please add "+problems.join(", ")+".";err.hidden=false;return}
-  if(!db){err.textContent="Sharing isn't available right now (you may need to be signed in to Claude). Please try again later.";err.hidden=false;return}
+  if(!db){err.textContent="Sending isn't available right now (you may need to be signed in to Claude). Please try again later.";err.hidden=false;return}
   const rec={title:v("fTitle"),type:v("fType"),styles:[v("fStyle"),v("fStyle2")].filter((s,i,a)=>s&&a.indexOf(s)===i),date:v("fDate"),endDate:v("fEnd")>v("fDate")?v("fEnd"):"",
     start:v("fStart"),end:v("fFinish"),weekly:$("fWeekly").checked,state:v("fState"),city:v("fCity"),venue:v("fVenue"),price:v("fPrice"),level:v("fLevel"),
     org:v("fOrg"),url:v("fUrl"),desc:v("fDesc"),created:new Date().toISOString()};
   const id="e"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const btn=ev.submitter||$("addForm").querySelector("[type=submit]");btn.disabled=true;
   try{
-    await db.doc("events/"+id).set(rec);
-    $("addForm").reset();setupForm();$("addDlg").close();
-    toast("Event published — thanks!");
-    F.states=[rec.state];F.styles=[];F.type="";F.q="";F.when="all";saveF();chips();location.hash="#events";render();
-  }catch(e){err.textContent="Couldn't publish: "+(e&&e.message?e.message:"you may not have permission to add events here.");err.hidden=false}
+    if(isAdmin){
+      await db.doc("events/"+id).set(rec);
+      toast("Event published");
+      F.states=[rec.state];F.styles=[];F.type="";F.q="";F.when="all";saveF();chips();location.hash="#events";
+    }else{
+      if(!uid)throw new Error("please sign in to Claude to send an event.");
+      const ref=db.doc("submissions/"+uid);const snap=await ref.get();
+      const items=(snap.exists&&Array.isArray(snap.data().items)?[...snap.data().items]:[]).filter(it=>String(it.endDate||it.date)>=TODAY).slice(-19);
+      items.push({...rec,id});
+      await ref.set({items});
+      toast("Thanks! It'll appear once an organiser approves it. Track it under Saved.");
+    }
+    $("addForm").reset();setupForm();$("addDlg").close();render();
+  }catch(e){err.textContent="Couldn't send: "+(e&&e.message?e.message:"you may not have permission to add events here.");err.hidden=false}
   finally{btn.disabled=false}
+}
+
+/* ---------- approval (organisers) ---------- */
+function confirmStep(btn,label){ // two-tap confirm, since confirm() is blocked
+  if(btn.dataset.armed){return true}
+  btn.dataset.armed=1;const old=btn.textContent;btn.textContent=label;
+  setTimeout(()=>{if(btn.isConnected){delete btn.dataset.armed;btn.textContent=old}},4000);return false;
+}
+async function approve(btn){
+  const p=pending.find(x=>x.id===btn.dataset.approve);if(!p||!db)return;
+  btn.disabled=true;
+  try{const rec={...p.data,url:safeUrl(p.data.url),approved:new Date().toISOString()};
+    delete rec.id;
+    await db.doc("events/"+p.id).set(rec);await db.doc("reviewed/"+p.id).set({status:"approved",at:new Date().toISOString()});toast("Approved — now live for everyone")}
+  catch(e){btn.disabled=false;toast("Couldn't approve: "+(e?.message||"permission denied"))}
+}
+async function reject(btn){
+  if(!confirmStep(btn,"Tap again to reject"))return;
+  btn.disabled=true;
+  try{await db.doc("reviewed/"+btn.dataset.reject).set({status:"rejected",at:new Date().toISOString()});toast("Rejected")}
+  catch(e){btn.disabled=false;toast("Couldn't reject: "+(e?.message||"permission denied"))}
+}
+async function removeEv(btn){
+  if(!confirmStep(btn,"Tap again to remove"))return;
+  btn.disabled=true;
+  try{await db.doc("events/"+btn.dataset.remove).delete();$("dlg").close();toast("Event removed")}
+  catch(e){btn.disabled=false;toast("Couldn't remove: "+(e?.message||"permission denied"))}
 }
 
 /* ---------- events ---------- */
@@ -486,6 +560,9 @@ document.addEventListener("click",e=>{
   if(t.dataset.sy){toggle(F.styles,t.dataset.sy);t.setAttribute("aria-pressed",F.styles.includes(t.dataset.sy));limit=60;saveF();render();return}
   if(t.dataset.save){e.stopPropagation();const id=t.dataset.save;saved.has(id)?saved.delete(id):saved.add(id);store.set("stepout.saved",[...saved]);
     toast(saved.has(id)?"Saved":"Removed from saved");if($("dlg").open)openEv(id);render();return}
+  if(t.dataset.approve){approve(t);return}
+  if(t.dataset.reject){reject(t);return}
+  if(t.dataset.remove){removeEv(t);return}
   if(t.hasAttribute("data-close")){t.closest("dialog").close();return}
   if(t.hasAttribute("data-reset")){Object.assign(F,{q:"",when:"all",type:"",states:[],styles:[]});saveF();chips();render();return}
   if(t.dataset.day){calSel=t.dataset.day;render();return}
@@ -501,8 +578,12 @@ $("when").addEventListener("change",e=>{F.when=e.target.value;saveF();render()})
 $("type").addEventListener("change",e=>{F.type=e.target.value;saveF();render()});
 $("showSamples").checked=showSamples;
 $("showSamples").addEventListener("change",e=>{showSamples=e.target.checked;store.set("stepout.samples",showSamples);render()});
-$("addBtn").addEventListener("click",()=>{setupForm();$("fNote").textContent=db?"Your event appears for everyone straight away.":"Connecting to the shared calendar…";$("addDlg").showModal()});
+$("addBtn").addEventListener("click",()=>{setupForm();noteText();$("addDlg").showModal()});
 $("addForm").addEventListener("submit",submit);
+function noteText(){
+  $("fNote").textContent=!db?"Connecting to the shared calendar…":isAdmin?"You're an organiser, so your event goes live straight away.":"An organiser checks each event before it appears on the calendar.";
+  $("fSubmit").textContent=isAdmin?"Publish event":"Send for approval";
+}
 addEventListener("hashchange",render);
 addEventListener("claude:export",e=>e.detail.setRows("#main",all().filter(x=>match(x)).map(x=>({Event:x.title,Date:x.endDate?x.date+" to "+x.endDate:x.date,Time:fmtT(x.start)+(x.end?"–"+fmtT(x.end):""),Type:TYPES[x.type],Styles:x.styles.join(", "),State:x.state,Where:[x.venue,x.city].filter(Boolean).join(", "),Price:x.price||"",Link:x.url||"",Saved:saved.has(x.id)?"yes":"",Source:x.sample?"Sample":"Community"}))));
 
@@ -513,10 +594,18 @@ chips();setupForm();render();
   try{
     db=await window.claude?.use?.("db");
     if(!db)return;
-    $("fNote").textContent="Your event appears for everyone straight away.";
+    noteText();
     db.collection("events").onSnapshot(snap=>{
-      shared=snap.docs.flatMap(d=>cleanShared(d.id,d.data()));render();
+      shared=snap.docs.flatMap(d=>cleanShared(d.id,d.data()));recompute();render();
     },err=>console.warn("events",err));
+    db.collection("reviewed").onSnapshot(snap=>{reviewed=Object.fromEntries(snap.docs.map(d=>[d.id,d.data()]));recompute();render()},()=>{});
+    const user=await window.claude.use("user");
+    // Organisers = the owner and Editors. Only they can read the approval queue and publish.
+    isAdmin=!!(await user?.canEdit?.());
+    uid=await user?.id?.().catch(()=>null);
+    noteText();render();
+    if(isAdmin)db.collection("submissions").onSnapshot(snap=>{subDocs=snap.docs.map(d=>({id:d.id,data:d.data()}));recompute();render()},err=>console.warn("queue",err));
+    if(uid)db.doc("submissions/"+uid).onSnapshot(snap=>{mine=snap.exists&&Array.isArray(snap.data().items)?snap.data().items:[];render()},()=>{});
   }catch(e){console.warn(e)}
 })();
 }
