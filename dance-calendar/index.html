@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Step Out dance calendar</title>
+<meta name="claude:search" content="A dance calendar for all of Australia: classes, schools, socials, workshops and festivals for every dance style, filtered by state, style, type and date. People browse a list or month calendar, save events, add them to Google Calendar, and submit their own events for everyone to see. Bold red header with style-coloured tags, like an events listing or gig guide for dancers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fffaf6,#17110f);--card:light-dark(#ffffff,#231a17);--ink:light-dark(#1d1412,#f6ece8);--mute:light-dark(#6d5f5a,#b9a7a0);
+--line:light-dark(#eadfd9,#3a2c27);--red:#e5412d;--redd:light-dark(#c4321f,#ff6a55);--teal:light-dark(#0f6e6a,#4fc7bf);--sun:#ffc83d;--chip:light-dark(#f5ebe6,#2e231f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+a{color:var(--teal)}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
+header{background:var(--red);color:#fff;padding-block:22px 0}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header h1{font-size:clamp(32px,6vw,52px);font-weight:800;letter-spacing:-.02em}
+header p{margin:6px 0 0;max-width:60ch;opacity:.92}
+.add{background:var(--sun);color:#1d1412;border:0;border-radius:999px;padding:12px 20px;font-weight:700;min-height:44px}
+nav.tabs{display:flex;gap:4px;margin-top:18px;overflow-x:auto}
+nav.tabs a{flex:none;color:#fff;text-decoration:none;padding:12px 16px;border-radius:12px 12px 0 0;font-weight:600;opacity:.85}
+nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink);opacity:1}
+.filters{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-block:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.scroll{overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px;scrollbar-width:thin}
+.scroll>*{flex:none}
+.search{flex:1 1 220px;min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:0 14px;font-size:16px}
+select{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:0 10px;font-size:16px}
+.chip{border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:8px 14px;min-height:40px;font-size:15px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
+.lbl{font-size:13px;color:var(--mute);font-weight:600;margin-right:4px}
+main{padding-block:20px 80px}
+.sum{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.sum b{font-family:Archivo,sans-serif;font-size:22px}
+.clear{background:none;border:0;color:var(--redd);font-weight:600;min-height:44px}
+.day{margin-top:22px}
+.day h2{font-size:17px;font-weight:700;padding-bottom:8px;border-bottom:2px solid var(--ink);display:flex;gap:10px;align-items:baseline}
+.day h2 span{font-family:Inter,sans-serif;font-weight:500;color:var(--mute);font-size:14px}
+.ev{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;align-items:start;padding:14px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.ev:hover .t{text-decoration:underline}
+.time{font-weight:600;font-size:15px}
+.time small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+.t{font-weight:700;font-size:17px;line-height:1.25}
+.meta{color:var(--mute);font-size:14px;margin-top:2px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.tag{font-size:13px;padding:2px 10px;border-radius:999px;font-weight:600;color:#fff}
+.type{font-size:13px;padding:2px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
+.type.fest{background:var(--sun);color:#1d1412;border-color:var(--sun)}
+.save{border:0;background:none;min-width:44px;min-height:44px;border-radius:50%;display:grid;place-items:center}
+.save svg{width:24px;height:24px;fill:none;stroke:var(--mute);stroke-width:2}
+.save[aria-pressed=true] svg{fill:var(--red);stroke:var(--red)}
+.empty{text-align:center;padding:48px 16px;color:var(--mute)}
+.empty h3{color:var(--ink);font-size:22px;margin-bottom:8px}
+.more{display:block;margin:20px auto;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:10px 22px;min-height:44px;font-weight:600}
+/* calendar */
+.cal-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.cal-head h2{font-size:clamp(24px,4vw,34px)}
+.nav{display:flex;gap:6px}
+.nav button{min-width:44px;min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:12px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.grid .dn{font-size:13px;font-weight:600;color:var(--mute);padding:6px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.cell{min-height:clamp(64px,11vw,118px);border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--card);padding:6px;text-align:left;display:flex;flex-direction:column;gap:3px;overflow:hidden}
+.cell.out{background:transparent;color:var(--mute)}
+.cell.today .n{background:var(--red);color:#fff;border-radius:999px;padding:0 7px}
+.cell.sel{outline:3px solid var(--ink);outline-offset:-3px}
+.n{font-weight:700;font-size:14px;align-self:flex-start}
+.pill{font-size:12px;line-height:1.3;border-radius:4px;padding:1px 5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dots{display:flex;gap:3px;flex-wrap:wrap}
+.dots i{width:8px;height:8px;border-radius:50%}
+.cnt{font-size:12px;color:var(--mute)}
+@media(max-width:640px){.filters{position:static}.search{flex-basis:100%}.row>select{flex:1 1 40%}.pill{display:none}.ev{grid-template-columns:58px minmax(0,1fr) auto;gap:10px}}
+@media(min-width:641px){.dots{display:none}}
+/* schools */
+.schools{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px}
+.school{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.school h3{font-size:20px}
+.tt{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
+.tt td{padding:6px 0;border-top:1px solid var(--line);vertical-align:top}
+.tt td:first-child{font-weight:600;width:4.5em}
+/* dialog */
+dialog{border:0;border-radius:20px;padding:0;width:min(640px,calc(100% - 24px));max-height:calc(100% - 24px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(20,10,8,.55)}
+.dh{background:var(--red);color:#fff;padding:22px 22px 18px;position:relative}
+.dh h2{font-size:clamp(24px,5vw,32px);padding-right:44px}
+.x{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:22px}
+.db{padding:20px 22px 24px}
+.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:0 0 16px}
+.facts dt{color:var(--mute);font-size:14px}
+.facts dd{margin:0;font-weight:500}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--chip);font-weight:600;text-decoration:none;color:var(--ink)}
+.btn.p{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+/* form */
+form{display:grid;gap:14px}
+.f2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:14px}
+label{display:grid;gap:4px;font-weight:600;font-size:14px}
+label input,label select,label textarea{font-weight:400;min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 12px;font-size:16px}
+textarea{min-height:90px;resize:vertical}
+.check{display:flex;gap:10px;align-items:center;font-weight:500}
+.check input{width:22px;height:22px;min-height:0}
+.note{font-size:13px;color:var(--mute)}
+.err{color:var(--redd);font-weight:600;font-size:14px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:600;z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+footer{border-top:1px solid var(--line);padding-block:24px;color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Step Out</h1>
+        <p>Every dance class, social, workshop and festival across Australia, in one calendar. Pick your state and style and go dancing.</p>
+      </div>
+      <button class="add" id="addBtn" type="button">Add an event</button>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="Views">
+      <a href="#events">What's on</a>
+      <a href="#calendar">Calendar</a>
+      <a href="#schools">Schools</a>
+      <a href="#saved">Saved <span id="savedN"></span></a>
+    </nav>
+  </div>
+</header>
+
+<section class="filters" aria-label="Filters">
+  <div class="wrap">
+    <div class="row">
+      <input class="search" id="q" type="search" placeholder="Search events, schools, suburbs" aria-label="Search">
+      <select id="when" aria-label="When">
+        <option value="all">All upcoming</option>
+        <option value="today">Today</option>
+        <option value="week">Next 7 days</option>
+        <option value="weekend">This weekend</option>
+        <option value="month">Next 30 days</option>
+      </select>
+      <select id="type" aria-label="Type of event">
+        <option value="">All types</option>
+        <option value="class">Classes</option>
+        <option value="social">Socials &amp; parties</option>
+        <option value="workshop">Workshops</option>
+        <option value="festival">Festivals &amp; congresses</option>
+        <option value="comp">Competitions &amp; shows</option>
+      </select>
+    </div>
+    <div class="row scroll" id="states" style="margin-top:10px"><span class="lbl">State</span></div>
+    <div class="row scroll" id="styles" style="margin-top:8px"><span class="lbl">Style</span></div>
+  </div>
+</section>
+
+<main class="wrap" id="main" aria-live="polite"></main>
+
+<footer>
+  <div class="wrap">
+    <p id="srcNote">Events marked “Sample” are made-up examples showing how the calendar works. Events added with “Add an event” are shared with everyone who opens this page.</p>
+    <p><label class="check" style="font-size:14px"><input type="checkbox" id="showSamples" checked> Show sample events</label></p>
+  </div>
+</footer>
+
+<dialog id="dlg"></dialog>
+
+<dialog id="addDlg">
+  <div class="dh"><h2>Add a dance event</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+  <div class="db">
+    <form id="addForm" novalidate>
+      <label>Event name<input id="fTitle" required maxlength="90" placeholder="Friday Salsa Social"></label>
+      <div class="f2">
+        <label>Type<select id="fType" required>
+          <option value="social">Social / party</option><option value="class">Class (school)</option>
+          <option value="workshop">Workshop</option><option value="festival">Festival / congress</option>
+          <option value="comp">Competition / show</option></select></label>
+        <label>Main style<select id="fStyle" required></select></label>
+        <label>Second style (optional)<select id="fStyle2"><option value="">None</option></select></label>
+      </div>
+      <div class="f2">
+        <label>Date<input id="fDate" type="date" required></label>
+        <label>End date (multi-day)<input id="fEnd" type="date"></label>
+        <label>Starts<input id="fStart" type="time" required value="19:00"></label>
+        <label>Finishes<input id="fFinish" type="time" value="22:00"></label>
+      </div>
+      <label class="check"><input type="checkbox" id="fWeekly"> Repeats every week (for 8 weeks)</label>
+      <div class="f2">
+        <label>State<select id="fState" required></select></label>
+        <label>Suburb / city<input id="fCity" required maxlength="50" placeholder="Fitzroy"></label>
+        <label>Venue<input id="fVenue" maxlength="80" placeholder="Venue name and street"></label>
+      </div>
+      <div class="f2">
+        <label>Price<input id="fPrice" maxlength="40" placeholder="$20, free, $15 members"></label>
+        <label>Level<select id="fLevel"><option>All levels</option><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></label>
+        <label>Organiser / school<input id="fOrg" maxlength="60"></label>
+      </div>
+      <label>Website or tickets link<input id="fUrl" type="url" maxlength="200" placeholder="https://"></label>
+      <label>Details<textarea id="fDesc" maxlength="600" placeholder="What to expect, dress code, partner needed or not…"></textarea></label>
+      <p class="err" id="fErr" hidden></p>
+      <p class="note" id="fNote"></p>
+      <div class="acts"><button class="btn p" type="submit">Publish event</button><button class="btn" type="button" data-close>Cancel</button></div>
+    </form>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const STYLES=[
+ ["Salsa","#e5412d"],["Bachata","#c2185b"],["Kizomba","#7b3f00"],["Zouk","#00838f"],["Latin","#d84315"],
+ ["Ballroom","#5d4037"],["Tango","#212121"],["West Coast Swing","#1565c0"],["Lindy Hop","#ef6c00"],["Blues","#283593"],
+ ["Hip Hop","#2e7d32"],["Breaking","#558b2f"],["K-pop","#ad1457"],["Heels","#6a1b9a"],["Contemporary","#00695c"],
+ ["Ballet","#b0516f"],["Jazz","#f9a825"],["Tap","#4e342e"],["Belly dance","#bf360c"],["Bollywood","#e65100"],
+ ["Flamenco","#b71c1c"],["Afro","#33691e"],["Line dancing","#795548"],["Irish","#1b5e20"],["Pole","#4a148c"],["Rock 'n' roll","#37474f"]];
+const SC=Object.fromEntries(STYLES);
+const STATES=["NSW","VIC","QLD","WA","SA","TAS","ACT","NT"];
+const TZ={NSW:"Australia/Sydney",VIC:"Australia/Melbourne",QLD:"Australia/Brisbane",WA:"Australia/Perth",SA:"Australia/Adelaide",TAS:"Australia/Hobart",ACT:"Australia/Sydney",NT:"Australia/Darwin"};
+const TYPES={class:"Class",social:"Social",workshop:"Workshop",festival:"Festival",comp:"Competition"};
+const DAYS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parse=s=>{const [y,m,d]=String(s).split("-").map(Number);return new Date(y,m-1,d)};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const today=new Date();today.setHours(0,0,0,0);
+const TODAY=ymd(today);
+const fmtT=t=>{if(!t)return"";let [h,m]=t.split(":").map(Number);const ap=h>=12?"pm":"am";h=h%12||12;return h+(m?":"+pad(m):"")+ap};
+const fmtD=s=>{const d=parse(s);return DAYS[d.getDay()]+" "+d.getDate()+" "+MONTHS[d.getMonth()].slice(0,3)};
+const safeUrl=u=>/^https:\/\/[^\s"'<>]+$/i.test(u||"")?u:"";
+
+/* ---------- sample data (fictional), dated relative to today ---------- */
+const SCHOOLS=[
+ {id:"s1",name:"Harbourside Latin Dance",state:"NSW",city:"Surry Hills",styles:["Salsa","Bachata"],classes:[[1,"19:00","Salsa beginners"],[1,"20:00","Salsa intermediate"],[3,"19:30","Bachata sensual"],[5,"20:00","Friday practica"]]},
+ {id:"s2",name:"Laneway Swing Collective",state:"VIC",city:"Fitzroy",styles:["Lindy Hop","Blues"],classes:[[2,"19:00","Lindy Hop level 1"],[2,"20:15","Lindy Hop level 2"],[4,"19:30","Blues fundamentals"]]},
+ {id:"s3",name:"Southbank Street Dance Studio",state:"QLD",city:"South Brisbane",styles:["Hip Hop","K-pop","Heels"],classes:[[1,"18:00","K-pop covers"],[3,"18:30","Hip Hop foundations"],[4,"19:30","Heels choreography"],[6,"10:00","Kids hip hop"]]},
+ {id:"s4",name:"Swan River Ballroom",state:"WA",city:"Subiaco",styles:["Ballroom","Latin"],classes:[[2,"19:30","Social ballroom"],[4,"19:30","Latin American beginners"],[0,"16:00","Wedding dance prep"]]},
+ {id:"s5",name:"Adelaide Tango House",state:"SA",city:"Norwood",styles:["Tango"],classes:[[3,"19:00","Tango from zero"],[3,"20:30","Milonga practice"]]},
+ {id:"s6",name:"Derwent Dance Works",state:"TAS",city:"North Hobart",styles:["Contemporary","Ballet","Jazz"],classes:[[1,"17:30","Adult ballet"],[2,"18:30","Contemporary open"],[4,"18:00","Jazz funk"]]},
+ {id:"s7",name:"Capital Kizomba",state:"ACT",city:"Braddon",styles:["Kizomba","Zouk"],classes:[[2,"19:30","Kizomba basics"],[4,"19:30","Brazilian zouk"]]},
+ {id:"s8",name:"Top End Moves",state:"NT",city:"Darwin City",styles:["Salsa","Afro","Bollywood"],classes:[[1,"18:30","Afrobeats"],[3,"18:30","Bollywood fusion"],[5,"19:00","Salsa on1"]]},
+ {id:"s9",name:"Bayside West Coast Swing",state:"VIC",city:"St Kilda",styles:["West Coast Swing"],classes:[[1,"19:30","WCS beginners"],[1,"20:30","WCS improvers"]]},
+ {id:"s10",name:"Northside Flamenco & Belly Dance",state:"NSW",city:"Newtown",styles:["Flamenco","Belly dance"],classes:[[2,"18:30","Flamenco beginners"],[5,"18:00","Belly dance flow"]]},
+];
+const ONEOFF=[
+ // [dayOffset,len,title,type,styles,state,city,venue,start,end,price,desc,organiser]
+ [1,1,"Summer Rooftop Salsa & Bachata Social","social",["Salsa","Bachata"],"NSW","Sydney CBD","Rooftop terrace, George St","20:00","00:00","$20","Two rooms, DJ sets, free beginner lesson at 8pm.","Harbourside Latin Dance"],
+ [2,1,"Saturday Swing Out","social",["Lindy Hop"],"VIC","Brunswick","Brunswick Town Hall","19:30","23:30","$18","Live seven-piece band. Taster class at 7:30pm, no partner needed.","Laneway Swing Collective"],
+ [3,1,"Sunday Kizomba Sunset","social",["Kizomba","Zouk"],"ACT","Kingston","Foreshore pavilion","17:00","21:00","$15","Relaxed outdoor social by the lake.","Capital Kizomba"],
+ [4,1,"Beginner Line Dancing Night","class",["Line dancing"],"QLD","Ipswich","Community hall","19:00","21:00","$10","Boots optional. Learn three classic dances in one night.","Ipswich Boot Scooters"],
+ [6,1,"K-pop Random Play Dance","social",["K-pop"],"VIC","Melbourne CBD","Federation Square","15:00","18:00","Free","Open-air random play. Jump in on any song you know.","Southern K-wave Dance"],
+ [8,1,"Heels Choreography Intensive","workshop",["Heels"],"NSW","Alexandria","Studio 4","13:00","16:00","$45","Three hours, one routine, filmed at the end.","Southbank Street Dance Studio"],
+ [9,3,"Gold Coast Latin Summer Fest","festival",["Salsa","Bachata","Kizomba"],"QLD","Surfers Paradise","Beachfront hotel ballroom","10:00","02:00","From $149","Three days of workshops, shows and night parties with three rooms of music.","GC Latin Events"],
+ [10,1,"Milonga de Verano","social",["Tango"],"SA","Adelaide","Norwood town hall","20:00","00:30","$15","Traditional tandas, live bandoneón set at 10pm.","Adelaide Tango House"],
+ [12,1,"Breaking Jam & Battle","comp",["Breaking","Hip Hop"],"WA","Northbridge","Youth arts space","12:00","18:00","$10 entry, free to watch","2v2 battles, all ages, cypher all afternoon.","Perth Breakers Crew"],
+ [14,2,"Bollywood Dance Weekend","workshop",["Bollywood"],"NT","Darwin City","Community arts centre","10:00","16:00","$60 both days","Classical and filmi workshops, no experience needed.","Top End Moves"],
+ [16,1,"Irish Céilí Night","social",["Irish"],"TAS","Hobart","Old hall, Battery Point","19:30","22:30","$12","Called dances, so no experience needed. Live fiddle band.","Hobart Céilí Club"],
+ [19,1,"West Coast Swing Workshop Day","workshop",["West Coast Swing"],"VIC","St Kilda","Bayside studio","11:00","17:00","$80","Connection and musicality, two levels.","Bayside West Coast Swing"],
+ [22,3,"Melbourne Zouk Congress","festival",["Zouk"],"VIC","Southbank","Convention centre rooms","10:00","03:00","From $189","International teachers, three nights of socials.","Zouk Down Under"],
+ [25,1,"Rock 'n' Roll Dance Party","social",["Rock 'n' roll"],"NSW","Parramatta","RSL function room","19:00","23:00","$15","Fifties hits, free lesson at 7pm.","Westside Jivers"],
+ [28,1,"Afro House Open Class","class",["Afro"],"QLD","Fortitude Valley","Warehouse studio","18:30","20:00","$20","High energy, all levels.","Valley Afro Collective"],
+ [33,1,"Perth Ballroom Championship","comp",["Ballroom","Latin"],"WA","Perth","State venue hall","09:00","18:00","$25 spectators","Standard and Latin sections, juvenile to masters.","Swan River Ballroom"],
+ [36,4,"Sydney Bachata Festival","festival",["Bachata"],"NSW","Darling Harbour","Harbourside hotel","10:00","03:00","From $199","Four days, sensual and dominican tracks, competitions on Saturday.","Sydney Bachata Fest"],
+ [40,1,"Contemporary Choreo Lab","workshop",["Contemporary"],"TAS","North Hobart","Derwent Dance Works","13:00","16:00","$40","Make a short piece in a small group.","Derwent Dance Works"],
+ [45,1,"Belly Dance Hafla","social",["Belly dance"],"NSW","Newtown","Community hall","18:30","22:00","$15","Performances and open floor with live drummers.","Northside Flamenco & Belly Dance"],
+ [52,2,"Adelaide Swing Festival","festival",["Lindy Hop","Blues"],"SA","Adelaide","City ballroom","11:00","01:00","From $120","Two days of classes, live bands both nights.","Swing Adelaide"],
+];
+function sampleEvents(){
+  const out=[];
+  ONEOFF.forEach((r,i)=>{const d=addD(today,r[0]);out.push({id:"x"+i,sample:1,title:r[2],type:r[3],styles:r[4],state:r[5],city:r[6],venue:r[7],date:ymd(d),endDate:r[1]>1?ymd(addD(d,r[1]-1)):"",start:r[8],end:r[9],price:r[10],desc:r[11],org:r[12],level:"All levels"})});
+  SCHOOLS.forEach(s=>s.classes.forEach(([dow,time,name],j)=>{
+    let d=new Date(today);while(d.getDay()!==dow)d=addD(d,1);
+    for(let w=0;w<8;w++){const dd=addD(d,w*7);const[h,m]=time.split(":").map(Number);
+      out.push({id:s.id+"-"+j+"-"+w,series:s.id+"-"+j,sample:1,title:name,type:"class",styles:[s.styles.find(x=>name.toLowerCase().includes(x.toLowerCase().split(" ")[0]))||s.styles[0]],state:s.state,city:s.city,venue:s.name,date:ymd(dd),start:time,end:pad((h+1)%24)+":"+pad(m),price:"$20 casual",org:s.name,school:s.id,level:/beginner|zero|level 1|basics|foundations/i.test(name)?"Beginner":"All levels",desc:"Weekly class at "+s.name+". Drop-ins welcome."})}
+  }));
+  return out;
+}
+
+/* ---------- state ---------- */
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const F=Object.assign({q:"",when:"all",type:"",states:[],styles:[]},store.get("stepout.filters",{}));
+let saved=new Set(store.get("stepout.saved",[]));
+let showSamples=store.get("stepout.samples",true);
+let shared=[];            // events from the shared db
+let SAMPLES=sampleEvents();
+let calMonth=new Date(today.getFullYear(),today.getMonth(),1);
+let calSel=TODAY;
+let limit=60;
+let db=null;
+
+const $=id=>document.getElementById(id);
+const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),2200)};
+
+function cleanShared(id,d){
+  if(!d||typeof d.title!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(d.date||""))return[];
+  const base={id,title:d.title.slice(0,90),type:TYPES[d.type]?d.type:"social",styles:(Array.isArray(d.styles)?d.styles:[]).filter(s=>SC[s]).slice(0,2),
+    state:STATES.includes(d.state)?d.state:"NSW",city:String(d.city||"").slice(0,50),venue:String(d.venue||"").slice(0,80),
+    start:/^\d\d:\d\d$/.test(d.start)?d.start:"",end:/^\d\d:\d\d$/.test(d.end)?d.end:"",price:String(d.price||"").slice(0,40),
+    level:String(d.level||"All levels").slice(0,20),org:String(d.org||"").slice(0,60),url:safeUrl(d.url),desc:String(d.desc||"").slice(0,600),
+    endDate:/^\d{4}-\d{2}-\d{2}$/.test(d.endDate||"")&&d.endDate>d.date?d.endDate:"",community:1};
+  if(!base.styles.length)base.styles=["Salsa"];
+  if(!d.weekly)return[base];
+  const s=parse(d.date);return Array.from({length:8},(_,w)=>({...base,id:id+"-"+w,series:id,date:ymd(addD(s,w*7)),endDate:""}));
+}
+const all=()=>[...(showSamples?SAMPLES:[]),...shared].sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+const lastDay=e=>e.endDate||e.date;
+
+function inWhen(e){
+  if(lastDay(e)<TODAY)return false;
+  const w=F.when;if(w==="all")return true;
+  if(w==="today")return e.date<=TODAY&&lastDay(e)>=TODAY;
+  if(w==="week")return e.date<=ymd(addD(today,6));
+  if(w==="month")return e.date<=ymd(addD(today,29));
+  if(w==="weekend"){const dow=today.getDay();const sat=dow===0?addD(today,-1):addD(today,6-dow);const fri=addD(sat,-1),sun=addD(sat,1);
+    return e.date<=ymd(sun)&&lastDay(e)>=ymd(dow===0?today:fri)}
+  return true;
+}
+function match(e,ignoreWhen){
+  if(F.type&&e.type!==F.type)return false;
+  if(F.states.length&&!F.states.includes(e.state))return false;
+  if(F.styles.length&&!e.styles.some(s=>F.styles.includes(s)))return false;
+  if(F.q){const q=F.q.toLowerCase();if(![e.title,e.city,e.venue,e.org,e.state,e.styles.join(" ")].join(" ").toLowerCase().includes(q))return false}
+  return ignoreWhen?true:inWhen(e);
+}
+const saveF=()=>store.set("stepout.filters",F);
+
+/* ---------- filter UI ---------- */
+function chips(){
+  $("states").innerHTML='<span class="lbl">State</span>'+STATES.map(s=>`<button type="button" class="chip" data-st="${s}" aria-pressed="${F.states.includes(s)}">${s}</button>`).join("");
+  $("styles").innerHTML='<span class="lbl">Style</span>'+STYLES.map(([s,c])=>`<button type="button" class="chip" data-sy="${esc(s)}" aria-pressed="${F.styles.includes(s)}"><i style="background:${c}"></i>${esc(s)}</button>`).join("");
+  $("q").value=F.q;$("when").value=F.when;$("type").value=F.type;
+}
+function toggle(arr,v){const i=arr.indexOf(v);i<0?arr.push(v):arr.splice(i,1)}
+
+/* ---------- rendering ---------- */
+const heart='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3.2 4.5 6.9 4.5c2.1 0 3.6 1.2 5.1 3 1.5-1.8 3-3 5.1-3 3.7 0 6 3.7 4.5 7.2C19.5 16.4 12 21 12 21z"/></svg>';
+function evRow(e){
+  const multi=e.endDate?`<small>to ${fmtD(e.endDate)}</small>`:(e.end?`<small>to ${fmtT(e.end)}</small>`:"");
+  return `<div class="ev" data-ev="${esc(e.id)}" role="button" tabindex="0">
+    <div class="time">${e.start?fmtT(e.start):"All day"}${multi}</div>
+    <div><div class="t">${esc(e.title)}</div>
+      <div class="meta">${esc([e.venue,e.city,e.state].filter(Boolean).join(" · "))}${e.price?" · "+esc(e.price):""}</div>
+      <div class="tags">${e.styles.map(s=>`<span class="tag" style="background:${SC[s]}">${esc(s)}</span>`).join("")}<span class="type ${e.type==="festival"?"fest":""}">${TYPES[e.type]}</span>${e.sample?'<span class="type">Sample</span>':""}${e.community?'<span class="type">Community</span>':""}</div></div>
+    <button type="button" class="save" data-save="${esc(e.id)}" aria-pressed="${saved.has(e.id)}" aria-label="Save ${esc(e.title)}">${heart}</button></div>`;
+}
+function grouped(list){
+  const by={};list.forEach(e=>{const k=e.date<TODAY?TODAY:e.date;(by[k]=by[k]||[]).push(e)});
+  return Object.keys(by).sort().map(k=>{const d=parse(k);const rel=k===TODAY?"Today":k===ymd(addD(today,1))?"Tomorrow":"";
+    return `<section class="day"><h2>${rel||DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}<span>${rel?DAYS[d.getDay()]+" · ":""}${by[k].length} ${by[k].length>1?"events":"event"}</span></h2>${by[k].map(evRow).join("")}</section>`}).join("");
+}
+const emptyMsg=(h,p)=>`<div class="empty"><h3>${h}</h3><p>${p}</p><button class="btn p" type="button" data-reset>Clear filters</button></div>`;
+
+function viewEvents(){
+  const list=all().filter(e=>match(e));
+  const shown=list.slice(0,limit);
+  const active=F.q||F.type||F.states.length||F.styles.length||F.when!=="all";
+  return `<div class="sum"><b>${list.length} ${list.length===1?"event":"events"}</b>${active?'<button class="clear" type="button" data-reset>Clear filters</button>':""}</div>`+
+   (list.length?grouped(shown)+(list.length>limit?`<button class="more" type="button" id="more">Show more (${list.length-limit} left)</button>`:""):emptyMsg("Nothing matches yet","Try another state, style or date, or add your own event so others can find it."));
+}
+function viewCalendar(){
+  const y=calMonth.getFullYear(),m=calMonth.getMonth();
+  const first=new Date(y,m,1);const off=(first.getDay()+6)%7;const start=addD(first,-off);
+  const list=all().filter(e=>match(e,true));
+  const on=k=>list.filter(e=>e.date<=k&&lastDay(e)>=k);
+  let cells="";
+  for(let i=0;i<42;i++){const d=addD(start,i),k=ymd(d),es=on(k);
+    if(i===35&&d.getMonth()!==m)break;
+    cells+=`<button type="button" class="cell ${d.getMonth()!==m?"out":""} ${k===TODAY?"today":""} ${k===calSel?"sel":""}" data-day="${k}" aria-label="${fmtD(k)}, ${es.length} events">
+      <span class="n">${d.getDate()}</span>
+      ${es.slice(0,3).map(e=>`<span class="pill" style="background:${SC[e.styles[0]]}">${esc(e.title)}</span>`).join("")}
+      <span class="dots">${es.slice(0,6).map(e=>`<i style="background:${SC[e.styles[0]]}"></i>`).join("")}</span>
+      ${es.length>3?`<span class="cnt">+${es.length-3} more</span>`:""}</button>`}
+  const sel=on(calSel);
+  return `<div class="cal-head"><h2>${MONTHS[m]} ${y}</h2><div class="nav"><button type="button" id="prev" aria-label="Previous month">‹</button><button type="button" id="tod">Today</button><button type="button" id="next" aria-label="Next month">›</button></div></div>
+   <div class="grid">${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d=>`<div class="dn">${d}</div>`).join("")}${cells}</div>
+   <section class="day"><h2>${fmtD(calSel)}<span>${sel.length} ${sel.length===1?"event":"events"}</span></h2>${sel.length?sel.map(evRow).join(""):'<p class="empty">No events on this day with your filters.</p>'}</section>`;
+}
+function viewSchools(){
+  const list=SCHOOLS.filter(s=>showSamples&&(!F.states.length||F.states.includes(s.state))&&(!F.styles.length||s.styles.some(x=>F.styles.includes(x)))&&(!F.q||[s.name,s.city,s.styles.join(" ")].join(" ").toLowerCase().includes(F.q.toLowerCase())));
+  const comm={};shared.filter(e=>e.type==="class"&&e.org&&match(e,true)).forEach(e=>{const k=e.org+"|"+e.state;(comm[k]=comm[k]||{name:e.org,state:e.state,city:e.city,styles:new Set(),cls:new Map()});e.styles.forEach(s=>comm[k].styles.add(s));comm[k].cls.set(e.series||e.id,e)});
+  const cards=list.map(s=>`<article class="school"><h3>${esc(s.name)}</h3><div class="meta">${esc(s.city)}, ${s.state} · Sample</div>
+    <div class="tags">${s.styles.map(x=>`<span class="tag" style="background:${SC[x]}">${esc(x)}</span>`).join("")}</div>
+    <table class="tt">${[...s.classes].sort((a,b)=>((a[0]+6)%7)-((b[0]+6)%7)||a[1].localeCompare(b[1])).map(c=>`<tr><td>${DAYS[c[0]]}</td><td>${fmtT(c[1])} · ${esc(c[2])}</td></tr>`).join("")}</table></article>`)
+   .concat(Object.values(comm).map(s=>`<article class="school"><h3>${esc(s.name)}</h3><div class="meta">${esc(s.city)}, ${s.state} · Community</div>
+    <div class="tags">${[...s.styles].map(x=>`<span class="tag" style="background:${SC[x]}">${esc(x)}</span>`).join("")}</div>
+    <table class="tt">${[...s.cls.values()].map(e=>`<tr><td>${DAYS[parse(e.date).getDay()]}</td><td>${fmtT(e.start)} · ${esc(e.title)}</td></tr>`).join("")}</table></article>`));
+  return `<div class="sum"><b>${cards.length} ${cards.length===1?"school":"schools"}</b><span class="note">Weekly timetables. Tap “Add an event” and choose “Class” to list your school.</span></div>`+
+   (cards.length?`<div class="schools">${cards.join("")}</div>`:emptyMsg("No schools here yet","Run classes? Add them and they'll show up for dancers in your state."));
+}
+function viewSaved(){
+  const list=all().filter(e=>saved.has(e.id)&&lastDay(e)>=TODAY);
+  return `<div class="sum"><b>${list.length} saved</b><span class="note">Saved on this device. Tap the heart on any event.</span></div>`+
+   (list.length?grouped(list):`<div class="empty"><h3>Nothing saved yet</h3><p>Tap the heart on an event to keep it here.</p></div>`);
+}
+const VIEWS={events:viewEvents,calendar:viewCalendar,schools:viewSchools,saved:viewSaved};
+function view(){const h=location.hash.slice(1);return VIEWS[h]?h:"events"}
+function render(){
+  const v=view();
+  document.querySelectorAll("#tabs a").forEach(a=>a.getAttribute("href")==="#"+v?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+  $("when").disabled=v==="calendar"||v==="schools";
+  $("main").innerHTML=VIEWS[v]();
+  const n=all().filter(e=>saved.has(e.id)&&lastDay(e)>=TODAY).length;$("savedN").textContent=n?"("+n+")":"";
+}
+
+/* ---------- event detail ---------- */
+const byId=id=>all().find(e=>e.id===id);
+function gcal(e){
+  const d=e.date.replace(/-/g,""),ed=(e.endDate||e.date).replace(/-/g,"");
+  let dates;
+  if(e.start){const s=e.start.replace(":","")+"00";let eDay=ed,en=(e.end||e.start).replace(":","")+"00";
+    if(!e.endDate&&e.end&&e.end<e.start)eDay=ymd(addD(parse(e.date),1)).replace(/-/g,"");dates=d+"T"+s+"/"+eDay+"T"+en}
+  else dates=d+"/"+ymd(addD(parse(e.endDate||e.date),1)).replace(/-/g,"");
+  const p=new URLSearchParams({action:"TEMPLATE",text:e.title,dates,ctz:TZ[e.state],location:[e.venue,e.city,e.state].filter(Boolean).join(", "),details:(e.desc||"")+(e.url?"\n"+e.url:"")});
+  return "https://calendar.google.com/calendar/render?"+p;
+}
+function openEv(id){
+  const e=byId(id);if(!e)return;
+  const when=e.endDate?`${fmtD(e.date)} to ${fmtD(e.endDate)}`:fmtD(e.date);
+  const time=e.start?fmtT(e.start)+(e.end?" to "+fmtT(e.end):""):"";
+  const rows=[["When",when+(time?" · "+time:"")],["Where",[e.venue,e.city,e.state].filter(Boolean).join(", ")],["Price",e.price],["Level",e.level],["Run by",e.org]].filter(r=>r[1]);
+  const dlg=$("dlg");
+  dlg.innerHTML=`<div class="dh"><h2>${esc(e.title)}</h2><button class="x" type="button" data-close aria-label="Close">×</button>
+     <div class="tags">${e.styles.map(s=>`<span class="tag" style="background:rgba(0,0,0,.25)">${esc(s)}</span>`).join("")}<span class="tag" style="background:var(--sun);color:#1d1412">${TYPES[e.type]}</span></div></div>
+   <div class="db"><dl class="facts">${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join("")}</dl>
+     ${e.desc?`<p>${esc(e.desc)}</p>`:""}
+     ${e.sample?'<p class="note">Sample event: a made-up example showing how listings look.</p>':""}
+     ${e.community?'<p class="note">Added by the community. Check details with the organiser before you go.</p>':""}
+     <div class="acts">
+       <button type="button" class="btn p" data-save="${esc(e.id)}" aria-pressed="${saved.has(e.id)}">${saved.has(e.id)?"Saved":"Save"}</button>
+       <a class="btn" href="${esc(gcal(e))}" target="_blank" rel="noopener">Add to Google Calendar</a>
+       ${e.url?`<a class="btn" href="${esc(e.url)}" target="_blank" rel="noopener">Website / tickets</a>`:""}
+       <button type="button" class="btn" id="copyEv">Copy details</button>
+     </div></div>`;
+  dlg.querySelector("#copyEv").onclick=async()=>{try{await navigator.clipboard.writeText(`${e.title}\n${when}${time?" · "+time:""}\n${[e.venue,e.city,e.state].filter(Boolean).join(", ")}${e.price?"\n"+e.price:""}${e.url?"\n"+e.url:""}`);toast("Copied — paste it to your friends")}catch{toast("Couldn't copy here")}};
+  dlg.showModal();
+}
+
+/* ---------- add event ---------- */
+function setupForm(){
+  const opts=STYLES.map(([s])=>`<option>${esc(s)}</option>`).join("");
+  $("fStyle").innerHTML=opts;$("fStyle2").innerHTML='<option value="">None</option>'+opts;
+  $("fState").innerHTML=STATES.map(s=>`<option>${s}</option>`).join("");
+  $("fDate").min=TODAY;$("fEnd").min=TODAY;
+  if(!$("fDate").value)$("fDate").value=ymd(addD(today,7));
+}
+async function submit(ev){
+  ev.preventDefault();
+  const err=$("fErr");err.hidden=true;
+  const v=id=>$(id).value.trim();
+  const problems=[];
+  if(!v("fTitle"))problems.push("event name");
+  if(!v("fDate")||v("fDate")<TODAY)problems.push("a date from today on");
+  if(!v("fStart"))problems.push("a start time");
+  if(!v("fCity"))problems.push("suburb or city");
+  if(v("fUrl")&&!safeUrl(v("fUrl")))problems.push("a link starting with https://");
+  if(v("fEnd")&&v("fEnd")<v("fDate"))problems.push("an end date after the start date");
+  if(problems.length){err.textContent="Please add "+problems.join(", ")+".";err.hidden=false;return}
+  if(!db){err.textContent="Sharing isn't available right now (you may need to be signed in to Claude). Please try again later.";err.hidden=false;return}
+  const rec={title:v("fTitle"),type:v("fType"),styles:[v("fStyle"),v("fStyle2")].filter((s,i,a)=>s&&a.indexOf(s)===i),date:v("fDate"),endDate:v("fEnd")>v("fDate")?v("fEnd"):"",
+    start:v("fStart"),end:v("fFinish"),weekly:$("fWeekly").checked,state:v("fState"),city:v("fCity"),venue:v("fVenue"),price:v("fPrice"),level:v("fLevel"),
+    org:v("fOrg"),url:v("fUrl"),desc:v("fDesc"),created:new Date().toISOString()};
+  const id="e"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const btn=ev.submitter||$("addForm").querySelector("[type=submit]");btn.disabled=true;
+  try{
+    await db.doc("events/"+id).set(rec);
+    $("addForm").reset();setupForm();$("addDlg").close();
+    toast("Event published — thanks!");
+    F.states=[rec.state];F.styles=[];F.type="";F.q="";F.when="all";saveF();chips();location.hash="#events";render();
+  }catch(e){err.textContent="Couldn't publish: "+(e&&e.message?e.message:"you may not have permission to add events here.");err.hidden=false}
+  finally{btn.disabled=false}
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button,[data-ev],a");if(!t)return;
+  if(t.dataset.st){toggle(F.states,t.dataset.st);t.setAttribute("aria-pressed",F.states.includes(t.dataset.st));limit=60;saveF();render();return}
+  if(t.dataset.sy){toggle(F.styles,t.dataset.sy);t.setAttribute("aria-pressed",F.styles.includes(t.dataset.sy));limit=60;saveF();render();return}
+  if(t.dataset.save){e.stopPropagation();const id=t.dataset.save;saved.has(id)?saved.delete(id):saved.add(id);store.set("stepout.saved",[...saved]);
+    toast(saved.has(id)?"Saved":"Removed from saved");if($("dlg").open)openEv(id);render();return}
+  if(t.hasAttribute("data-close")){t.closest("dialog").close();return}
+  if(t.hasAttribute("data-reset")){Object.assign(F,{q:"",when:"all",type:"",states:[],styles:[]});saveF();chips();render();return}
+  if(t.dataset.day){calSel=t.dataset.day;render();return}
+  if(t.id==="prev"||t.id==="next"){calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+(t.id==="next"?1:-1),1);render();return}
+  if(t.id==="tod"){calMonth=new Date(today.getFullYear(),today.getMonth(),1);calSel=TODAY;render();return}
+  if(t.id==="more"){limit+=60;render();return}
+  if(t.dataset.ev){openEv(t.dataset.ev)}
+});
+document.addEventListener("keydown",e=>{const t=e.target.closest?.("[data-ev]");if(t&&(e.key==="Enter"||e.key===" ")&&e.target===t){e.preventDefault();openEv(t.dataset.ev)}});
+document.querySelectorAll("dialog").forEach(d=>d.addEventListener("click",e=>{if(e.target===d)d.close()}));
+let qt;$("q").addEventListener("input",e=>{clearTimeout(qt);qt=setTimeout(()=>{F.q=e.target.value.trim();limit=60;saveF();render()},150)});
+$("when").addEventListener("change",e=>{F.when=e.target.value;saveF();render()});
+$("type").addEventListener("change",e=>{F.type=e.target.value;saveF();render()});
+$("showSamples").checked=showSamples;
+$("showSamples").addEventListener("change",e=>{showSamples=e.target.checked;store.set("stepout.samples",showSamples);render()});
+$("addBtn").addEventListener("click",()=>{setupForm();$("fNote").textContent=db?"Your event appears for everyone straight away.":"Connecting to the shared calendar…";$("addDlg").showModal()});
+$("addForm").addEventListener("submit",submit);
+addEventListener("hashchange",render);
+addEventListener("claude:export",e=>e.detail.setRows("#main",all().filter(x=>match(x)).map(x=>({Event:x.title,Date:x.endDate?x.date+" to "+x.endDate:x.date,Time:fmtT(x.start)+(x.end?"–"+fmtT(x.end):""),Type:TYPES[x.type],Styles:x.styles.join(", "),State:x.state,Where:[x.venue,x.city].filter(Boolean).join(", "),Price:x.price||"",Link:x.url||"",Saved:saved.has(x.id)?"yes":"",Source:x.sample?"Sample":"Community"}))));
+
+chips();setupForm();render();
+
+/* ---------- shared events ---------- */
+(async()=>{
+  try{
+    db=await window.claude?.use?.("db");
+    if(!db)return;
+    $("fNote").textContent="Your event appears for everyone straight away.";
+    db.collection("events").onSnapshot(snap=>{
+      shared=snap.docs.flatMap(d=>cleanShared(d.id,d.data()));render();
+    },err=>console.warn("events",err));
+  }catch(e){console.warn(e)}
+})();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#addForm input,#addForm textarea,#addForm select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
